@@ -480,188 +480,190 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <div v-if="postingDialog.open" class="fixed inset-0 z-[90] flex flex-col bg-slate-950 text-white">
-      <header class="flex flex-shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-slate-900 px-5 py-4">
-        <div class="min-w-0">
-          <p class="text-xs font-bold uppercase tracking-[0.3em] text-emerald-200">Posting Dokumen Scan</p>
-          <h2 class="mt-1 truncate text-lg font-bold">{{ postingDialog.title }}</h2>
-          <p class="mt-1 text-sm text-slate-400">Preview dokumen, pilih modul tujuan, lalu pindahkan file ke folder modul.</p>
-        </div>
-        <button
-          type="button"
-          class="rounded-2xl border border-white/15 p-2 text-white transition hover:bg-white/10"
-          @click="closePosting"
-        >
-          <XMarkIcon class="h-6 w-6" />
-        </button>
-      </header>
-
-      <main class="grid min-h-0 flex-1 gap-4 bg-slate-950 p-4 xl:grid-cols-[minmax(0,1fr)_28rem]">
-        <section class="min-h-0 overflow-hidden rounded-3xl border border-white/10 bg-slate-900">
-          <img
-            v-if="isPostingPreviewImage"
-            :src="postingDialog.url"
-            :alt="postingDialog.title"
-            class="mx-auto h-full max-h-full max-w-full object-contain"
-          >
-          <iframe
-            v-else
-            :src="postingDialog.url"
-            class="h-full w-full rounded-3xl border-0 bg-white"
-            title="Preview posting dokumen scan"
-          ></iframe>
-        </section>
-
-        <aside class="min-h-0 overflow-y-auto rounded-3xl border border-white/10 bg-white/10 p-5 shadow-2xl backdrop-blur-xl">
-          <div v-if="postingDialog.error" class="mb-4 rounded-2xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-100">
-            {{ postingDialog.error }}
-          </div>
-
-          <label class="block">
-            <span class="text-sm font-bold text-slate-100">Modul tujuan</span>
-            <select
-              v-model="postingDialog.module"
-              class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
-              @change="postingDialog.recordId = ''; loadPostingTargets()"
-            >
-              <option v-for="item in postingModules" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select>
-          </label>
-
-          <label class="mt-4 block">
-            <span class="text-sm font-bold text-slate-100">Cari target</span>
-            <div class="mt-2 flex gap-2">
-              <input
-                v-model="postingDialog.search"
-                type="search"
-                class="min-w-0 flex-1 rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
-                placeholder="Cari nomor, nama client, atau keterangan..."
-                @keyup.enter="loadPostingTargets"
-              >
-              <button
-                type="button"
-                class="rounded-2xl bg-blue-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-400 disabled:opacity-60"
-                :disabled="postingDialog.loadingTargets"
-                @click="loadPostingTargets"
-              >
-                Cari
-              </button>
-            </div>
-          </label>
-
-          <div class="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-3">
-            <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Pilih target</p>
-            <p v-if="postingDialog.loadingTargets" class="mt-3 text-sm text-slate-300">Memuat target...</p>
-            <p v-else-if="!postingDialog.targets.length" class="mt-3 text-sm text-slate-400">Target belum ditemukan. Coba kata kunci lain.</p>
-            <div v-else class="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-              <label
-                v-for="target in postingDialog.targets"
-                :key="String(target.id)"
-                class="flex cursor-pointer gap-3 rounded-xl border p-3 transition"
-                :class="String(postingDialog.recordId) === String(target.id) ? 'border-emerald-300 bg-emerald-500/15' : 'border-white/10 bg-white/5 hover:bg-white/10'"
-              >
-                <input
-                  v-model="postingDialog.recordId"
-                  type="radio"
-                  class="mt-1 h-4 w-4 border-white/20 bg-slate-900 text-emerald-500"
-                  :value="String(target.id)"
-                >
-                <span class="min-w-0">
-                  <span class="block text-sm font-bold text-white">{{ target.title || target.id }}</span>
-                  <span class="mt-1 block truncate text-xs text-slate-400">{{ target.subtitle || target.id }}</span>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <label class="mt-4 block">
-            <span class="text-sm font-bold text-slate-100">Nama dokumen di modul</span>
-            <input
-              v-model="postingDialog.documentName"
-              type="text"
-              class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
-              placeholder="Contoh: SK Kemenkumham"
-            >
-          </label>
-
-          <label class="mt-4 block">
-            <span class="text-sm font-bold text-slate-100">Nama file final</span>
-            <input
-              v-model="postingDialog.fileName"
-              type="text"
-              class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
-              placeholder="Contoh: SK Kemenkumham.pdf"
-            >
-          </label>
-
-          <button
-            type="button"
-            class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="postingId === postingDialog.id || !postingDialog.recordId || !postingDialog.documentName"
-            @click="submitPosting"
-          >
-            <ArrowPathIcon v-if="postingId === postingDialog.id" class="h-5 w-5 animate-spin" />
-            <PaperAirplaneIcon v-else class="h-5 w-5" />
-            {{ postingId === postingDialog.id ? 'Memposting...' : 'Posting ke Modul' }}
-          </button>
-        </aside>
-      </main>
-    </div>
-
-    <div v-if="previewDialog.open" class="fixed inset-0 z-[80] flex flex-col bg-slate-950">
-      <header class="flex flex-shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-slate-900 px-4 py-3 text-white sm:px-5">
-        <div class="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            class="inline-flex h-10 flex-none items-center gap-2 rounded-lg border border-white/15 px-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            title="Kembali ke daftar dokumen scan"
-            @click="closePreview"
-          >
-            <ArrowLeftIcon class="h-5 w-5" />
-            <span class="hidden sm:inline">Kembali</span>
-          </button>
+    <Teleport to="body">
+      <div v-if="postingDialog.open" class="fixed inset-0 z-[90] flex flex-col bg-slate-950 text-white">
+        <header class="flex flex-shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-slate-900 px-5 py-4">
           <div class="min-w-0">
-            <p class="text-xs font-bold uppercase tracking-[0.3em] text-blue-200">Preview Dokumen Scan</p>
-            <h2 class="mt-1 truncate text-lg font-bold">{{ previewDialog.title }}</h2>
+            <p class="text-xs font-bold uppercase tracking-[0.3em] text-emerald-200">Posting Dokumen Scan</p>
+            <h2 class="mt-1 truncate text-lg font-bold">{{ postingDialog.title }}</h2>
+            <p class="mt-1 text-sm text-slate-400">Preview dokumen, pilih modul tujuan, lalu pindahkan file ke folder modul.</p>
           </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/10"
-            @click="downloadDocument({ id: previewDialog.id, original_name: previewDialog.title } as ScannedDocumentRow)"
-          >
-            <ArrowDownTrayIcon class="h-5 w-5" />
-            Download
-          </button>
           <button
             type="button"
             class="rounded-2xl border border-white/15 p-2 text-white transition hover:bg-white/10"
-            @click="closePreview"
+            @click="closePosting"
           >
             <XMarkIcon class="h-6 w-6" />
           </button>
-        </div>
-      </header>
+        </header>
 
-      <main class="min-h-0 flex-1 bg-slate-950 p-3">
-        <div class="h-full overflow-auto rounded-2xl bg-slate-900">
-          <img
-            v-if="isPreviewImage"
-            :src="previewDialog.url"
-            :alt="previewDialog.title"
-            class="mx-auto h-full max-h-full max-w-full object-contain"
-          >
-          <iframe
-            v-else
-            :src="previewDialog.url"
-            class="h-full w-full rounded-2xl border-0 bg-white"
-            title="Preview dokumen scan"
-          ></iframe>
-        </div>
-      </main>
-    </div>
+        <main class="grid min-h-0 flex-1 gap-4 bg-slate-950 p-4 xl:grid-cols-[minmax(0,1fr)_28rem]">
+          <section class="min-h-0 overflow-hidden rounded-3xl border border-white/10 bg-slate-900">
+            <img
+              v-if="isPostingPreviewImage"
+              :src="postingDialog.url"
+              :alt="postingDialog.title"
+              class="mx-auto h-full max-h-full max-w-full object-contain"
+            >
+            <iframe
+              v-else
+              :src="postingDialog.url"
+              class="h-full w-full rounded-3xl border-0 bg-white"
+              title="Preview posting dokumen scan"
+            ></iframe>
+          </section>
+
+          <aside class="min-h-0 overflow-y-auto rounded-3xl border border-white/10 bg-white/10 p-5 shadow-2xl backdrop-blur-xl">
+            <div v-if="postingDialog.error" class="mb-4 rounded-2xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-100">
+              {{ postingDialog.error }}
+            </div>
+
+            <label class="block">
+              <span class="text-sm font-bold text-slate-100">Modul tujuan</span>
+              <select
+                v-model="postingDialog.module"
+                class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
+                @change="postingDialog.recordId = ''; loadPostingTargets()"
+              >
+                <option v-for="item in postingModules" :key="item.value" :value="item.value">
+                  {{ item.label }}
+                </option>
+              </select>
+            </label>
+
+            <label class="mt-4 block">
+              <span class="text-sm font-bold text-slate-100">Cari target</span>
+              <div class="mt-2 flex gap-2">
+                <input
+                  v-model="postingDialog.search"
+                  type="search"
+                  class="min-w-0 flex-1 rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
+                  placeholder="Cari nomor, nama client, atau keterangan..."
+                  @keyup.enter="loadPostingTargets"
+                >
+                <button
+                  type="button"
+                  class="rounded-2xl bg-blue-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-400 disabled:opacity-60"
+                  :disabled="postingDialog.loadingTargets"
+                  @click="loadPostingTargets"
+                >
+                  Cari
+                </button>
+              </div>
+            </label>
+
+            <div class="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-3">
+              <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Pilih target</p>
+              <p v-if="postingDialog.loadingTargets" class="mt-3 text-sm text-slate-300">Memuat target...</p>
+              <p v-else-if="!postingDialog.targets.length" class="mt-3 text-sm text-slate-400">Target belum ditemukan. Coba kata kunci lain.</p>
+              <div v-else class="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+                <label
+                  v-for="target in postingDialog.targets"
+                  :key="String(target.id)"
+                  class="flex cursor-pointer gap-3 rounded-xl border p-3 transition"
+                  :class="String(postingDialog.recordId) === String(target.id) ? 'border-emerald-300 bg-emerald-500/15' : 'border-white/10 bg-white/5 hover:bg-white/10'"
+                >
+                  <input
+                    v-model="postingDialog.recordId"
+                    type="radio"
+                    class="mt-1 h-4 w-4 border-white/20 bg-slate-900 text-emerald-500"
+                    :value="String(target.id)"
+                  >
+                  <span class="min-w-0">
+                    <span class="block text-sm font-bold text-white">{{ target.title || target.id }}</span>
+                    <span class="mt-1 block truncate text-xs text-slate-400">{{ target.subtitle || target.id }}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <label class="mt-4 block">
+              <span class="text-sm font-bold text-slate-100">Nama dokumen di modul</span>
+              <input
+                v-model="postingDialog.documentName"
+                type="text"
+                class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
+                placeholder="Contoh: SK Kemenkumham"
+              >
+            </label>
+
+            <label class="mt-4 block">
+              <span class="text-sm font-bold text-slate-100">Nama file final</span>
+              <input
+                v-model="postingDialog.fileName"
+                type="text"
+                class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
+                placeholder="Contoh: SK Kemenkumham.pdf"
+              >
+            </label>
+
+            <button
+              type="button"
+              class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="postingId === postingDialog.id || !postingDialog.recordId || !postingDialog.documentName"
+              @click="submitPosting"
+            >
+              <ArrowPathIcon v-if="postingId === postingDialog.id" class="h-5 w-5 animate-spin" />
+              <PaperAirplaneIcon v-else class="h-5 w-5" />
+              {{ postingId === postingDialog.id ? 'Memposting...' : 'Posting ke Modul' }}
+            </button>
+          </aside>
+        </main>
+      </div>
+
+      <div v-if="previewDialog.open" role="dialog" aria-modal="true" aria-labelledby="scan-preview-title" class="fixed inset-0 z-[80] flex flex-col bg-slate-950">
+        <header class="flex flex-shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-slate-900 px-4 py-3 text-white sm:px-5">
+          <div class="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              class="inline-flex h-10 flex-none items-center gap-2 rounded-lg border border-white/15 px-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              title="Kembali ke daftar dokumen scan"
+              @click="closePreview"
+            >
+              <ArrowLeftIcon class="h-5 w-5" />
+              <span class="hidden sm:inline">Kembali</span>
+            </button>
+            <div class="min-w-0">
+              <p class="text-xs font-bold uppercase tracking-[0.3em] text-blue-200">Preview Dokumen Scan</p>
+              <h2 id="scan-preview-title" class="mt-1 truncate text-lg font-bold">{{ previewDialog.title }}</h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/10"
+              @click="downloadDocument({ id: previewDialog.id, original_name: previewDialog.title } as ScannedDocumentRow)"
+            >
+              <ArrowDownTrayIcon class="h-5 w-5" />
+              Download
+            </button>
+            <button
+              type="button"
+              class="rounded-2xl border border-white/15 p-2 text-white transition hover:bg-white/10"
+              @click="closePreview"
+            >
+              <XMarkIcon class="h-6 w-6" />
+            </button>
+          </div>
+        </header>
+
+        <main class="min-h-0 flex-1 bg-slate-950 p-3">
+          <div class="h-full overflow-auto rounded-2xl bg-slate-900">
+            <img
+              v-if="isPreviewImage"
+              :src="previewDialog.url"
+              :alt="previewDialog.title"
+              class="mx-auto h-full max-h-full max-w-full object-contain"
+            >
+            <iframe
+              v-else
+              :src="previewDialog.url"
+              class="h-full w-full rounded-2xl border-0 bg-white"
+              title="Preview dokumen scan"
+            ></iframe>
+          </div>
+        </main>
+      </div>
+    </Teleport>
   </div>
 </template>
