@@ -219,6 +219,10 @@ class PembuatanNomor extends ApiController
                 return $this->errorResponse(null, 'Data buku notaris tidak ditemukan.', 404);
             }
 
+            if (!$this->isAdminLevel($levelUser) && (string) $b['tgl_akta'] !== (string) $tanggalSebelumnya) {
+                return $this->errorResponse(null, 'Hanya Admin dan Super Admin yang dapat mengubah tanggal akta.', 403);
+            }
+
             $data_buku = [
                 'id_akta' => $b['jenis_akta'],
                 'judul_pekerjaan' => $b['judul_pekerjaan'],

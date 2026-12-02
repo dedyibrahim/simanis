@@ -1061,6 +1061,7 @@ onMounted(async () => {
             <p v-if="error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ error }}</p>
 
             <ReportoriumModuleFields
+              :can-edit-notaris-date="isAdmin"
               :can-edit-book-dates='canEditBookDates'
               :can-edit-ppat-assignee='canEditPpatAssignee'
               :can-edit-ppat-date='canEditPpatDate'

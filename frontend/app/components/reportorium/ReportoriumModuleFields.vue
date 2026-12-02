@@ -81,6 +81,7 @@ const props = defineProps<{
   asistenOptions: AsistenOption[]
   suratClientOptions: ClientOption[]
   requireAsisten: boolean
+  canEditNotarisDate: boolean
   canEditBookDates: boolean
   canEditPpatAssignee: boolean
   canEditPpatDate: boolean
@@ -125,7 +126,7 @@ const onSuratClientInput = (event: Event) => {
         <option value="">{{ loadingAkta ? 'Memuat jenis akta...' : 'Pilih jenis akta' }}</option>
         <option v-for="item in aktaOptions" :key="String(item.id_akta)" :value="String(item.id_akta)">{{ item.nama_akta || item.id_akta }}</option>
       </select>
-      <input v-model="notarisForm.tgl_akta" type="date" :class="inputClass" :min="isEdit ? '' : notarisMinDate" />
+      <input v-if="!isEdit || canEditNotarisDate" v-model="notarisForm.tgl_akta" type="date" :class="inputClass" :min="isEdit ? '' : notarisMinDate" />
       <input v-model="notarisForm.judul_pekerjaan" type="text" :class="inputClass" class="sm:col-span-2" placeholder="Judul pekerjaan" />
       <label v-if="!isEdit" class="sm:col-span-2 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
         <input v-model="notarisForm.sudah_tanda_tangan" type="checkbox" class="h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-400" />
