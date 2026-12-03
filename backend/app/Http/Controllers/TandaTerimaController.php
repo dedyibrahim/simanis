@@ -66,7 +66,7 @@ class TandaTerimaController extends Controller
             'status' => $request->input('status'),
             'lokasi' => $request->input('lokasi'),
             'up_penerima' => $request->input('up_penerima'),
-            'keterangan_tanda_terima' => $request->input('keterangan_tanda_terima'),
+            'keterangan_tanda_terima' => $request->input('keterangan_tanda_terima') ?? '',
             'pembuat' => auth()->user()->id_user,
             // tambahkan kolom lain sesuai kebutuhan
         ]);
@@ -107,7 +107,7 @@ class TandaTerimaController extends Controller
             'status' => $request->input('status'),
             'lokasi' => $request->input('lokasi'),
             'up_penerima' => $request->input('up_penerima'),
-            'keterangan_tanda_terima' => $request->input('keterangan_tanda_terima'),
+            'keterangan_tanda_terima' => $request->input('keterangan_tanda_terima') ?? '',
         ]);
 
         $isiDiterimaData = $request->input('isi_diterimas', []);
