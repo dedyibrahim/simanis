@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Authenticate only full SIMANIS admin login tokens; never output token data."""
+import datetime
+import json
+import re
+import subprocess
+import sys
+
+def mysql(query):
+    result = subprocess.run(['/usr/bin/mysql', '--defaults-extra-file=/root/.my.cnf', '--batch', '--skip-column-names', '--raw', 'backendnotaris'], input=query.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5, check=True)
+    return result.stdout.decode().strip()
+
+def authorize(identifier, digest, query=mysql):
+    if not re.fullmatch(r'[1-9][0-9]{0,19}', identifier) or not re.fullmatch(r'[a-f0-9]{64}', digest):
+        return 401
+    has_expiry = query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='personal_access_tokens' AND column_name='expires_at';") == '1'
+    expiry = 'p.expires_at' if has_expiry else 'NULL'
+    sql = "SELECT JSON_OBJECT('role',u.level_user,'name',p.name,'abilities',p.abilities,'expires_at',%s) FROM personal_access_tokens p JOIN users u ON u.id=p.tokenable_id WHERE p.id=%s AND p.token='%s' AND p.tokenable_type='App\\\\Models\\\\User' LIMIT 1;" % (expiry, identifier, digest)
+    raw = query(sql)
+    if not raw:
+        return 401
+    row = json.loads(raw)
+    if row.get('expires_at'):
+        expires = datetime.datetime.strptime(row['expires_at'].split('.')[0], '%Y-%m-%d %H:%M:%S')
+        zone = datetime.timezone(datetime.timedelta(hours=7))
+        if expires.replace(tzinfo=zone) <= datetime.datetime.now(zone):
+            return 401
+    abilities = row.get('abilities') or []
+    if isinstance(abilities, str):
+        abilities = json.loads(abilities)
+    if row.get('name') != 'token-auth' or '*' not in abilities:
+        return 403
+    if str(row.get('role', '')).strip().upper() not in ('ADMIN', 'SUPER ADMIN', 'SUPERADMIN'):
+        return 403
+    return 200
+
+def main():
+    try:
+        value = sys.stdin.buffer.readline(100).decode('ascii').strip().split('|')
+        status = authorize(*value) if len(value) == 2 else 401
+        print(json.dumps({'status': status}))
+    except Exception:
+        print(json.dumps({'status': 503}))
+        return 1
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

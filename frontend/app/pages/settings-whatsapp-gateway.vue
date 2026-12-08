@@ -74,6 +74,63 @@ useHead({
   title: 'WhatsApp Gateway',
 })
 
+type PhpFpmStatus = {
+  running: boolean
+  status: string
+  api_ready: boolean
+}
+const { token } = useSession()
+const phpFpm = ref<PhpFpmStatus | null>(null)
+const loadingPhpFpm = ref(false)
+const startingPhpFpm = ref(false)
+const phpFpmError = ref('')
+const phpFpmMessage = ref('')
+const serviceControlRequest = (start = false) => $fetch<ApiEnvelope<PhpFpmStatus>>(
+  start ? '/service-control/php-fpm/start' : '/service-control/php-fpm',
+  {
+    method: start ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${token.value}`, Accept: 'application/json' },
+    timeout: 30000,
+    retry: 0,
+  },
+)
+const loadPhpFpm = async () => {
+  if (loadingPhpFpm.value || startingPhpFpm.value) return
+  loadingPhpFpm.value = true
+  try {
+    const response = await serviceControlRequest()
+    phpFpm.value = response.data || null
+    phpFpmError.value = ''
+  } catch (error) {
+    phpFpm.value = null
+    phpFpmError.value = (error as { data?: { message?: string } })?.data?.message
+      || 'Status PHP-FPM belum dapat diperiksa. Hubungi administrator server.'
+  } finally {
+    loadingPhpFpm.value = false
+  }
+}
+const startPhpFpm = async () => {
+  if (startingPhpFpm.value || phpFpm.value?.running !== false) return
+  startingPhpFpm.value = true
+  phpFpmError.value = ''
+  phpFpmMessage.value = ''
+  try {
+    const response = await serviceControlRequest(true)
+    phpFpm.value = response.data || null
+    phpFpmMessage.value = 'PHP-FPM telah diaktifkan. Status WhatsApp dimuat kembali.'
+    await loadWhatsapp()
+  } catch (error) {
+    phpFpmError.value = (error as { data?: { message?: string } })?.data?.message
+      || 'PHP-FPM belum berhasil diaktifkan. Coba periksa status kembali.'
+  } finally {
+    startingPhpFpm.value = false
+  }
+}
+const refreshServices = () => {
+  void loadPhpFpm()
+  void loadWhatsapp()
+}
+
 const business = useLegacyBusiness()
 const loading = ref(false)
 const action = ref<'start' | 'stop' | ''>('')
@@ -250,12 +307,12 @@ const runAction = async (selectedAction: 'start' | 'stop') => {
 
 watch(autoRefresh, (enabled) => {
   if (refreshTimer) clearInterval(refreshTimer)
-  refreshTimer = enabled ? setInterval(() => void loadWhatsapp(), 15000) : undefined
+  refreshTimer = enabled ? setInterval(refreshServices, 15000) : undefined
 })
 
 onMounted(() => {
-  void loadWhatsapp()
-  refreshTimer = setInterval(() => void loadWhatsapp(), 15000)
+  refreshServices()
+  refreshTimer = setInterval(refreshServices, 15000)
 })
 
 onBeforeUnmount(() => {
@@ -269,7 +326,7 @@ onBeforeUnmount(() => {
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p class="display-kicker">WhatsApp Gateway</p>
-          <h2 class="mt-2 text-2xl font-semibold text-slate-900">Kontrol Login WA</h2>
+          <h2 class="mt-2 text-2xl font-semibold text-slate-900">Kontrol Layanan &amp; Login WA</h2>
           <p class="mt-2 text-sm text-slate-500">
             Jalankan bothWA/WAHA, pantau session, dan scan QR login dari dashboard.
           </p>
@@ -283,7 +340,7 @@ onBeforeUnmount(() => {
             type="button"
             class="h-10 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
             :disabled="loading || Boolean(action)"
-            @click="loadWhatsapp"
+            @click="refreshServices"
           >
             {{ loading ? 'Memuat...' : 'Refresh WA' }}
           </button>
@@ -296,6 +353,30 @@ onBeforeUnmount(() => {
       <p v-if="errorMessage" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         {{ errorMessage }}
       </p>
+    </SurfaceCard>
+
+    <SurfaceCard class="p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Backend SIMANIS · PHP-FPM</p>
+          <p class="mt-2 text-xl font-semibold" :class="phpFpm?.running ? 'text-emerald-700' : 'text-amber-700'">
+            {{ phpFpm ? (phpFpm.running ? 'Aktif' : 'Tidak aktif') : (loadingPhpFpm ? 'Memeriksa...' : 'Belum terhubung') }}
+          </p>
+          <p class="mt-2 text-sm text-slate-500">
+            {{ phpFpm?.running ? (phpFpm.api_ready ? 'Backend siap digunakan.' : 'Layanan aktif, backend belum siap. Periksa status kembali.') : 'Aktifkan kembali backend jika layanan berhenti. Kontrol ini tetap tersedia saat PHP-FPM mati.' }}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50" :disabled="loadingPhpFpm || startingPhpFpm" @click="loadPhpFpm">
+            {{ loadingPhpFpm ? 'Memeriksa...' : 'Periksa PHP-FPM' }}
+          </button>
+          <button type="button" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="loadingPhpFpm || startingPhpFpm || phpFpm?.running !== false" @click="startPhpFpm">
+            {{ startingPhpFpm ? 'Mengaktifkan...' : 'Aktifkan PHP-FPM' }}
+          </button>
+        </div>
+      </div>
+      <p v-if="phpFpmError" role="alert" class="mt-4 text-sm text-red-700">{{ phpFpmError }}</p>
+      <p v-if="phpFpmMessage" role="status" class="mt-4 text-sm text-emerald-700">{{ phpFpmMessage }}</p>
     </SurfaceCard>
 
     <div class="grid gap-4 md:grid-cols-4">

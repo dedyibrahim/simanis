@@ -1,0 +1,1 @@
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/simanis-service-auth "", /usr/local/sbin/simanis-php-fpm-control status, /usr/local/sbin/simanis-php-fpm-control start

@@ -1,0 +1,18 @@
+[Unit]
+Description=SIMANIS PHP-FPM recovery control
+After=network.target docker.service mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+ExecStart=/usr/bin/python3 /usr/local/libexec/simanis-service-control.py
+Restart=on-failure
+RestartSec=3
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=no
+
+[Install]
+WantedBy=multi-user.target

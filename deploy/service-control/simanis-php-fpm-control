@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""A fixed PHP-FPM status/start action; no arbitrary container or command input."""
+import json
+import subprocess
+import sys
+import urllib.request
+import urllib.error
+
+CONTAINER = 'simanis-php83-fpm'
+
+def run(arguments):
+    return subprocess.run(arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20, check=True).stdout.decode()
+
+def status():
+    record = json.loads(run(['/usr/bin/docker','inspect', CONTAINER]))[0]
+    running = bool(record['State']['Running'])
+    healthy = False
+    if running:
+        try:
+            response = urllib.request.urlopen('http://127.0.0.1:8000/api/auth/user', timeout=3)
+            healthy = response.status == 200
+        except urllib.error.HTTPError as error:
+            healthy = error.code in (401,403,404,405)
+        except (OSError, urllib.error.URLError):
+            pass
+    return {'container': CONTAINER, 'running': running, 'status': record['State']['Status'], 'api_ready': healthy}
+
+def main():
+    action = sys.argv[1:]
+    if action not in (['status'], ['start']):
+        return 2
+    if action == ['start']:
+        run(['/usr/bin/docker', 'start', CONTAINER])
+    print(json.dumps(status()))
+    return 0
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception:
+        print(json.dumps({'error': 'Layanan PHP-FPM belum dapat diperiksa atau diaktifkan.'}))
+        sys.exit(1)
