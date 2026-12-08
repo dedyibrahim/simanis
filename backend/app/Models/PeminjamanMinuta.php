@@ -7,6 +7,7 @@ use Carbon\Carbon;
 class PeminjamanMinuta extends Model
 {
     protected $fillable = [
+        'archive_record_id',
         'no_akta',
         'no_bundle',
         'nama_peminjam',

@@ -211,9 +211,10 @@ class PembuatanNomor extends ApiController
                 return $this->successResponse(['id' => $id_buku_notaris, 'number' => $data_buku['no_akta']], 'Berhasil membuat nomor akta'.$urutan);
             }
         } else {
+            return DB::transaction(function () use ($request, $b, $id_user_input, $levelUser) {
             $tanggalSebelumnya = DB::table('buku_notaris')
                 ->where('id_buku_notaris', $b['id_buku_notaris'])
-                ->value('tgl_akta');
+                ->lockForUpdate()->value('tgl_akta');
 
             if (empty($tanggalSebelumnya)) {
                 return $this->errorResponse(null, 'Data buku notaris tidak ditemukan.', 404);
@@ -231,6 +232,7 @@ class PembuatanNomor extends ApiController
                 'updated_at' => now(),
             ];
 
+            \App\Services\ArchiveService::guardBookEdit('notaris', $b['id_buku_notaris'], $b['tgl_akta']);
             BukuNotaris::where('id_buku_notaris', $b['id_buku_notaris'])->update($data_buku);
             PenghadapNotaris::where('id_buku_notaris', $b['id_buku_notaris'])->delete();
 
@@ -270,6 +272,7 @@ class PembuatanNomor extends ApiController
             }
 
             return $this->successResponse(null, 'Berhasil Mengupdate Data');
+            }, 3);
         }
     }
 
@@ -470,12 +473,14 @@ class PembuatanNomor extends ApiController
 
     public function DeleteNomorNotaris(Request $request)
     {
+        return DB::transaction(function () use ($request) {
         $this->assertNumberOwner($request, 'buku_notaris', 'id_buku_notaris', $request->input('id_buku_notaris'), 'id_user');
         $level = strtoupper(trim((string) optional($request->user())->level_user));
         $isSuperAdmin = $this->isAdminLevel($level);
         $idBukuNotaris = $request->input('id_buku_notaris');
 
-        $buku = BukuNotaris::where('id_buku_notaris', $idBukuNotaris)->first();
+        $buku = BukuNotaris::where('id_buku_notaris', $idBukuNotaris)->lockForUpdate()->first();
+        \App\Services\ArchiveService::guardBookDelete('notaris', (string) $idBukuNotaris);
         if (!$buku) {
             return $this->errorResponse(null, 'Data buku akta tidak ditemukan.', 404);
         }
@@ -509,15 +514,18 @@ class PembuatanNomor extends ApiController
         });
 
         return $this->successResponse(null, 'Berhasil menghapus Akta No '.$buku->no_akta);
+            }, 3);
     }
     public function DeleteNomorPPAT(Request $request)
     {
+        return DB::transaction(function () use ($request) {
         $this->assertNumberOwner($request, 'buku_ppats', 'id_buku_ppat', $request->input('id_buku_ppat'), 'id_user');
         $level = strtoupper(trim((string) optional($request->user())->level_user));
         $isSuperAdmin = $this->isAdminLevel($level);
         $id = $request->input('id_buku_ppat');
 
-        $buku = BukuPPATS::where('id_buku_ppat', $id)->first();
+        $buku = BukuPPATS::where('id_buku_ppat', $id)->lockForUpdate()->first();
+        \App\Services\ArchiveService::guardBookDelete('ppat', (string) $id);
         if (!$buku) {
             return $this->errorResponse(null, 'Data buku PPAT tidak ditemukan.', 404);
         }
@@ -546,6 +554,7 @@ class PembuatanNomor extends ApiController
         });
 
         return $this->successResponse(null, 'Berhasil menghapus Akta PPAT No '.$buku->no_akta);
+            }, 3);
     }
 
     public function DeleteNomorLegalisasi(Request $request)
@@ -1409,6 +1418,7 @@ class PembuatanNomor extends ApiController
                     throw ValidationException::withMessages(['tanggal_akta' => 'Tahun akta tidak dapat diubah karena nomor PPAT dihitung per tahun.']);
                 }
 
+                \App\Services\ArchiveService::guardBookEdit('ppat', $request->post('id_buku_ppat'), $data_buku['tanggal_akta'] ?? (string) $buku->tanggal_akta);
                 BukuPPATS::where('id_buku_ppat', $request->post('id_buku_ppat'))
                     ->update($data_buku);
 

@@ -3,6 +3,7 @@ export interface SessionUser {
   phone?: string | null
   id_user: number | string
   level_user: string
+  roles?: string[]
   email: string
   foto?: string | null
   access_token: string

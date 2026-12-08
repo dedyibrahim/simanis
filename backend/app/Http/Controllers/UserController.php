@@ -105,7 +105,13 @@ class UserController extends Controller
                 'login_otp_enabled' => (bool) ($validated['login_otp_enabled'] ?? false),
             ];
 
-            User::create($data);
+            $roleService = app(\App\Services\UserRoleService::class);
+            $roles = $roleService->resolve($request, null);
+            $data['level_user'] = $roles[0];
+            DB::transaction(function () use ($data, $roles, $roleService, $authUser) {
+                $created = User::create($data);
+                $roleService->sync($created, $roles, $authUser, []);
+            });
 
             return response()->json([
                 'status' => true,
@@ -152,7 +158,14 @@ class UserController extends Controller
                 : (bool) $targetUser->login_otp_enabled,
         ];
 
-        $targetUser->update($data);
+        $roleService = app(\App\Services\UserRoleService::class);
+        $beforeRoles = $targetUser->roles;
+        $roles = $roleService->resolve($request, $targetUser);
+        $data['level_user'] = $roles[0];
+        DB::transaction(function () use ($targetUser, $data, $roles, $roleService, $authUser, $beforeRoles) {
+            $targetUser->update($data);
+            $roleService->sync($targetUser, $roles, $authUser, $beforeRoles);
+        });
 
         return response()->json([
             'status' => true,
@@ -202,6 +215,10 @@ class UserController extends Controller
             ], 422);
         }
 
+        abort_if($targetUser->hasRole('Admin', 'Super Admin') && !$authUser->hasRole('Super Admin'), 403, 'Hanya Super Admin yang boleh menghapus akun Admin/Super Admin.');
+        if (\Illuminate\Support\Facades\Schema::hasTable('archive_events')) {
+            abort_if(DB::table('archive_events')->where('actor_id', $targetUser->id)->exists(), 422, 'Akun memiliki riwayat arsip dan harus dipertahankan untuk audit.');
+        }
         $dependencySummary = $this->reportoriumDependencySummary((string) $targetUser->id_user);
         $activeDependencies = collect($dependencySummary)
             ->filter(fn ($count) => (int) $count > 0)
@@ -221,7 +238,10 @@ class UserController extends Controller
 
         $oldPhoto = trim((string) $targetUser->foto);
         $targetUser->tokens()->delete();
-        $targetUser->delete();
+        DB::transaction(function () use ($targetUser) {
+            if (\Illuminate\Support\Facades\Schema::hasTable('user_roles')) DB::table('user_roles')->where('user_id', $targetUser->id)->delete();
+            $targetUser->delete();
+        });
 
         if ($oldPhoto !== '') {
             $oldPath = public_path('foto' . DIRECTORY_SEPARATOR . $oldPhoto);

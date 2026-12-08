@@ -1240,7 +1240,7 @@ const navigation = computed<NavigationGroup[]>(() =>
 )
 
 const displayUserName = computed(() => user.value?.name || user.value?.email || 'Operator')
-const displayUserLevel = computed(() => user.value?.level_user || 'User')
+const displayUserLevel = computed(() => user.value?.roles?.length ? user.value.roles.join(' + ') : user.value?.level_user || 'User')
 const userPhotoUrl = computed(() => {
   const fileName = String(user.value?.foto || '').trim()
   if (!fileName || avatarErrored.value) {

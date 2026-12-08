@@ -65,6 +65,25 @@ Route::prefix('auth')->group(function () {
 
 
 Route::group(['middleware' => ['auth:sanctum']], function () {
+    Route::prefix('auth/archive')->group(function () {
+        $controller=\App\Http\Controllers\ArchiveController::class;
+        Route::get('/meta',[$controller,'meta']);
+        Route::get('/records',[$controller,'records']);
+        Route::post('/handover',[$controller,'submit']);
+        Route::post('/receive',[$controller,'receive']);
+        Route::delete('/records/{id}',[$controller,'cancel'])->whereNumber('id');
+        Route::get('/books/{kind}/{bookId}',[$controller,'detail']);
+        Route::post('/sequence',[$controller,'sequence']);
+        Route::get('/bundles',[$controller,'bundles']);
+        Route::post('/bundles',[$controller,'createBundle']);
+        Route::get('/bundles/{id}',[$controller,'bundle']);
+        Route::put('/bundles/{id}',[$controller,'updateBundle']);
+        Route::post('/bundles/{id}/finalize',[$controller,'finalize']);
+        Route::post('/bundles/{id}/dissolve',[$controller,'dissolve']);
+        Route::post('/records/{id}/loan',[$controller,'loan'])->whereNumber('id');
+        Route::post('/loans/{id}/return',[$controller,'returnLoan'])->whereNumber('id');
+        Route::post('/labels',[$controller,'labels']);
+    });
     Route::prefix('auth/word')->middleware('throttle:120,1')->group(function () {
         Route::delete('/session', [\App\Http\Controllers\WordDataController::class, 'closeSession']);
         Route::get('/jobs', [\App\Http\Controllers\WordDataController::class, 'jobs']);

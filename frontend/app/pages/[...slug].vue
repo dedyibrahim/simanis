@@ -110,6 +110,7 @@ type UserRow = RowRecord & {
   name?: string
   username?: string
   level_user?: string
+  roles?: string[]
   email?: string
   email_verified_at?: string
   phone?: string
@@ -140,6 +141,7 @@ type UserForm = {
   nama_lengkap: string
   email: string
   level_user: string
+  roles: string[]
   phone: string
   password: string
   password_confirmation: string
@@ -401,6 +403,7 @@ const userForm = reactive<UserForm>({
   nama_lengkap: '',
   email: '',
   level_user: '',
+  roles: ['Asisten'],
   phone: '',
   password: '',
   password_confirmation: '',
@@ -779,6 +782,7 @@ const resetUserForm = () => {
   userForm.nama_lengkap = ''
   userForm.email = ''
   userForm.level_user = 'Asisten'
+  userForm.roles = ['Asisten']
   userForm.phone = ''
   userForm.password = ''
   userForm.password_confirmation = ''
@@ -816,6 +820,7 @@ const openEditUserDialog = (row: UserRow) => {
   userForm.nama_lengkap = String(row.nama_lengkap || row.name || '')
   userForm.email = String(row.email || '')
   userForm.level_user = String(row.level_user || 'Asisten')
+  userForm.roles = Array.isArray(row.roles) && row.roles.length ? [...row.roles] : [userForm.level_user]
   userForm.phone = String(row.phone || '')
   userForm.password = ''
   userForm.password_confirmation = ''
@@ -831,6 +836,8 @@ const saveUserForm = async () => {
     userFormDialog.error = 'Hanya Admin/Super Admin yang boleh menambah user.'
     return
   }
+
+  if (canManageUserCrud.value && !userForm.roles.length) { userFormDialog.error = 'Pilih minimal satu role.'; return }
 
   if (!userForm.nama_lengkap.trim() || !userForm.email.trim() || !userForm.level_user.trim() || !userForm.phone.trim()) {
     userFormDialog.error = 'Nama, email, role, dan phone wajib diisi.'
@@ -870,7 +877,8 @@ const saveUserForm = async () => {
       login_otp_enabled: canManageUserCrud.value ? userForm.login_otp_enabled : undefined,
     }
 
-    payload.level_user = canManageUserCrud.value ? userForm.level_user : currentUserRole.value
+    payload.roles = canManageUserCrud.value ? userForm.roles : undefined
+    payload.level_user = canManageUserCrud.value ? (roleOptions.find(role => userForm.roles.includes(role)) || userForm.level_user) : currentUserRole.value
 
     const response = await business.auth.SaveAccount({
       ...payload,
@@ -3845,7 +3853,7 @@ watch(
                     <td class="px-4 py-3 text-sm text-slate-600">{{ masterStartItem + index }}</td>
                     <td class="px-4 py-3 text-sm font-semibold text-slate-800">{{ userDisplayName(row) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.email) }}</td>
-                    <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.level_user) }}</td>
+                    <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(Array.isArray(row.roles) ? row.roles.join(' + ') : row.level_user) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.phone) }}</td>
                     <td v-if="canManageUserCrud" class="px-4 py-3 text-sm">
                       <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="row.login_otp_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
@@ -5270,12 +5278,16 @@ watch(
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Lengkap</span>
               <input v-model="userForm.nama_lengkap" type="text" class="h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />
             </label>
-            <label v-if="canManageUserCrud" class="flex flex-col gap-2">
+            <div v-if="canManageUserCrud" class="flex flex-col gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Role</span>
-              <select v-model="userForm.level_user" class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100">
-                <option v-for="role in roleOptions" :key="`role-${role}`" :value="role">{{ role }}</option>
-              </select>
-            </label>
+              <span class="flex flex-wrap gap-3 rounded-xl border border-slate-200 p-3">
+                <label v-for="role in roleOptions" :key="`role-${role}`" class="inline-flex items-center gap-2 text-sm text-slate-700">
+                  <input v-model="userForm.roles" type="checkbox" :value="role" :disabled="!isSuperAdmin && ['Admin', 'Super Admin'].includes(role)" class="h-4 w-4 rounded border-slate-300" />
+                  {{ role }}
+                </label>
+              </span>
+              <span class="text-xs text-slate-500">Bisa lebih dari satu role. Role Admin/Super Admin hanya dapat diubah oleh Super Admin.</span>
+            </div>
             <label class="flex flex-col gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</span>
               <input v-model="userForm.email" type="email" class="h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />

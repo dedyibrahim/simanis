@@ -105,6 +105,7 @@ class PeminjamanMinutaService
 
     public function update(PeminjamanMinuta $item, array $payload)
     {
+        abort_if($item->archive_record_id, 422, 'Peminjaman arsip terhubung dikelola melalui Manajemen Minuta/Warkah.');
         $item->update([
             'no_akta' => $payload['no_akta'],
             'no_bundle' => $payload['no_bundle'] ?? null,
@@ -122,6 +123,10 @@ class PeminjamanMinutaService
 
     public function kembalikan(PeminjamanMinuta $item)
     {
+        if ($item->archive_record_id) {
+            app(ArchiveService::class)->returnLoan(Auth::user(), (int) $item->id);
+            return $item->fresh();
+        }
         $item->update([
             'status' => 'Dikembalikan',
             'is_terlambat' => false,
@@ -133,6 +138,10 @@ class PeminjamanMinutaService
 
     public function perpanjang(PeminjamanMinuta $item, $tanggalBaru)
     {
+        if ($item->archive_record_id) {
+            abort_if($item->status === 'Dikembalikan', 422, 'Peminjaman sudah ditutup.');
+            abort_unless((int) $item->created_by === (int) Auth::id() || Auth::user()->hasRole('Arsip', 'Admin', 'Super Admin'), 403);
+        }
         $newDueDate = Carbon::parse((string) $tanggalBaru)->toDateString();
         $isLate = $newDueDate < Carbon::today()->toDateString();
 
@@ -150,6 +159,7 @@ class PeminjamanMinutaService
 
     public function togglePengembalian(PeminjamanMinuta $item)
     {
+        if ($item->archive_record_id) return $this->kembalikan($item);
         if ($item->status === 'Dikembalikan') {
             $dueDate = $item->tanggal_kembali ? Carbon::parse($item->tanggal_kembali)->toDateString() : null;
             $isLate = $dueDate ? $dueDate < Carbon::today()->toDateString() : false;

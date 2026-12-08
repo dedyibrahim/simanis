@@ -22,6 +22,7 @@ export const navigationSections: NavigationSection[] = [
       { title: 'Pencarian Dokumen', path: '/pencarian-dokumen', icon: 'search', hint: 'Cari client dan dokumen lintas buku' },
       { title: 'Riwayat Reportorium', path: '/riwayat-reportorium', icon: 'report', hint: 'Riwayat kerja reportorium per asisten' },
       { title: 'Dokumen Scan', path: '/dokumen-scan', icon: 'folder', hint: 'Hasil scan dari scanner kantor' },
+      { title: 'Minuta & Warkah', path: '/arsip-minuta', icon: 'document', hint: 'Serah terima fisik, bundel, label dan QR' },
       { title: 'Peminjaman Minuta', path: '/peminjaman-minuta', icon: 'briefcase', hint: 'Status pinjam minuta' },
     ],
   },

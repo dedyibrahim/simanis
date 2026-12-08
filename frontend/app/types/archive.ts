@@ -1,0 +1,12 @@
+export type ArchiveKind = 'notaris' | 'ppat'
+export type ArchiveSequence = { kind: ArchiveKind; next_number: number; initialized: boolean | number }
+export type ArchiveMeta = { roles: string[]; level_user: string; can_manage: boolean; can_admin: boolean; sequences: ArchiveSequence[] }
+export type ArchiveRecord = { book_id: string; number: string | number; date: string; owner_code?: string; title?: string; assistant?: string; record_id?: number | null; id?: number; archive_status?: string | null; status?: string; origin?: string; note?: string; bundle_id?: number | null; bundle_number?: number; bundle_public_id?: string; submitted_at?: string; received_at?: string; sender_name?: string; receiver_name?: string; active_loan?: ArchiveLoan | null }
+export type ArchiveLoan = { id: number; nama_peminjam: string; tanggal_pinjam: string; tanggal_kembali: string; status: string }
+export type ArchiveBundle = { id: number; public_id: string; kind: ArchiveKind; number: number; period: string; location: string; state: 'draft' | 'final' | 'retired'; revision: number; printed_revisions: Record<string, number>; count: number; numbers: number[]; range: string }
+export type ArchiveEvent = { id: number; action: string; actor_name?: string; created_at: string; data: string }
+export type ArchiveDocument = { module_path: string; row_id: string; file_category: string; file_name: string; display_name: string; source: string }
+export type ArchiveBookDetail = { book: Record<string, string | number | null>; participants: Array<{ nama_client: string; kedudukan: string; represented_name?: string }>; documents: ArchiveDocument[]; job?: { id: number; id_order: string; title: string } | null; archive?: ArchiveRecord | null; active_loan?: ArchiveLoan | null; history: ArchiveEvent[] }
+export type ArchivePage<T> = { data: T[]; current_page: number; last_page: number; total: number }
+export type ArchiveEnvelope<T> = { data: T; message?: string }
+export type ArchiveBundleDetail = { bundle: ArchiveBundle; records: ArchiveRecord[]; history: ArchiveEvent[] }

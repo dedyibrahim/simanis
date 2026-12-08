@@ -213,6 +213,7 @@ class AuthService
             'phone' => $user->phone,
             'id_user' => $user->id_user,
             'level_user' => $user->level_user,
+            'roles' => $user->roles,
             'email' => $user->email,
             'status_code' => 200,
             'foto' => $user->foto,
