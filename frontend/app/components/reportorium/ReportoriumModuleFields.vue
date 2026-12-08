@@ -55,6 +55,7 @@ type PpatForm = {
 }
 
 type SuratForm = {
+  tgl_dibuat: string
   id_client: string
   pengirim: string
   keterangan: string
@@ -81,6 +82,7 @@ const props = defineProps<{
   asistenOptions: AsistenOption[]
   suratClientOptions: ClientOption[]
   requireAsisten: boolean
+  canEditSuratDate: boolean
   canEditNotarisDate: boolean
   canEditBookDates: boolean
   canEditPpatAssignee: boolean
@@ -193,6 +195,11 @@ const onSuratClientInput = (event: Event) => {
     </template>
 
     <template v-if="isSurat">
+      <label v-if="canEditSuratDate" class="sm:col-span-2 flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Tanggal dibuat
+        <input v-model="suratForm.tgl_dibuat" type="date" :class="inputClass" required />
+        <span class="text-xs font-normal text-slate-500">Tanggal menentukan periode daftar dan bulan/tahun pada nomor surat.</span>
+      </label>
       <div class="sm:col-span-2 space-y-2">
         <input
           :value="suratClientQuery"

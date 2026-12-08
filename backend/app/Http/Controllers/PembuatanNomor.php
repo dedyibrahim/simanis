@@ -2468,6 +2468,8 @@ class PembuatanNomor extends ApiController
       'updated_at' => now(),
       ];
 
+            $data_buku = array_merge($data_buku, $this->suratDateUpdate($request, 'buku_surat_notaris', 'id_surat_notaris'));
+
             BukuSuratNotaris::where('id_surat_notaris', $request->post('id_surat_notaris'))->update($data_buku);
 
             return $this->successResponse(null, 'Berhasil update nomor surat notaris');
@@ -2540,6 +2542,8 @@ class PembuatanNomor extends ApiController
       'pengirim' => $request->post('pengirim'),
       'updated_at' => now(),
       ];
+
+            $data_buku = array_merge($data_buku, $this->suratDateUpdate($request, 'buku_surat_ppats', 'id_surat_ppat'));
 
             BukuSuratPPAT::where('id_surat_ppat', $request->post('id_surat_ppat'))->update($data_buku);
 
@@ -2653,6 +2657,19 @@ class PembuatanNomor extends ApiController
         ];
 
         return response($response, 200);
+    }
+
+    private function suratDateUpdate(Request $request, string $table, string $key): array
+    {
+        if (!$request->exists('tgl_dibuat')) {
+            return [];
+        }
+        abort_unless($this->isAdminLevel(optional($request->user())->level_user), 403, 'Hanya Admin dan Super Admin yang dapat mengubah tanggal dibuat surat.');
+        $request->validate(['tgl_dibuat' => ['required', 'date_format:Y-m-d']]);
+        $original = DB::table($table)->where($key, $request->input($key))->value('created_at');
+        abort_if(!$original, 404, 'Data surat tidak ditemukan.');
+
+        return ['created_at' => $request->input('tgl_dibuat').' '.\Carbon\Carbon::parse($original)->format('H:i:s')];
     }
 
     private function isAdminLevel(?string $levelUser): bool

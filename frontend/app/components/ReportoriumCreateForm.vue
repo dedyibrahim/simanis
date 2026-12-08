@@ -151,6 +151,7 @@ const mode = ref<'create' | 'edit'>('create')
 const isAdmin = computed(() => ['ADMIN', 'SUPER ADMIN', 'SUPERADMIN'].includes(String(user.value?.level_user || '').trim().toUpperCase()))
 const canEditPpatAssignee = computed(() => isPpat.value && mode.value === 'edit' && isAdmin.value)
 const canEditPpatDate = canEditPpatAssignee
+const canEditSuratDate = computed(() => isSurat.value && mode.value === 'edit' && isAdmin.value)
 const canEditBookDates = computed(() => (isLegalisasi.value || isWaarmerking.value) && mode.value === 'edit' && isAdmin.value)
 const notarisMinDate = ref(today())
 
@@ -208,6 +209,7 @@ const ppatForm = reactive({
 const suratForm = reactive({
   id_surat_notaris: '',
   id_surat_ppat: '',
+  tgl_dibuat: today(),
   no_surat: '',
   id_client: '',
   pengirim: '',
@@ -491,6 +493,7 @@ const resetAll = () => {
 
   suratForm.id_surat_notaris = ''
   suratForm.id_surat_ppat = ''
+  suratForm.tgl_dibuat = today()
   suratForm.no_surat = ''
   suratForm.id_client = ''
   suratForm.pengirim = user.value?.id_user ? String(user.value.id_user) : ''
@@ -616,6 +619,7 @@ const hydrateFromEdit = async (row: RowRecord) => {
   if (isSuratNotaris.value) {
     const data = toData<RowRecord>(await business.surat.EditSuratNotaris({ id_surat_notaris: row.id_surat_notaris }))
     suratForm.id_surat_notaris = String(data.id_surat_notaris || '')
+    suratForm.tgl_dibuat = normalizeDateInput(data.created_at || row.created_at)
     suratForm.no_surat = String(data.no_surat || '')
     suratForm.id_client = String(data.id_client || '')
     suratClientQuery.value = resolveClientName(suratForm.id_client)
@@ -627,6 +631,7 @@ const hydrateFromEdit = async (row: RowRecord) => {
   if (isSuratPpat.value) {
     const data = toData<RowRecord>(await business.surat.EditSuratPPAT({ id_surat_ppat: row.id_surat_ppat }))
     suratForm.id_surat_ppat = String(data.id_surat_ppat || '')
+    suratForm.tgl_dibuat = normalizeDateInput(data.created_at || row.created_at)
     suratForm.no_surat = String(data.no_surat || '')
     suratForm.id_client = String(data.id_client || '')
     suratClientQuery.value = resolveClientName(suratForm.id_client)
@@ -830,6 +835,8 @@ const validate = () => {
     return 'Client tujuan wajib dipilih dari autocomplete dan pengirim wajib dipilih.'
   }
 
+  if (canEditSuratDate.value && !/^\d{4}-\d{2}-\d{2}$/.test(suratForm.tgl_dibuat)) return 'Tanggal dibuat wajib diisi.'
+
   if (isTandaTerima.value) {
     if (!tandaTerimaForm.nama_pengirim.trim() || !tandaTerimaForm.nama_penerima.trim() || !tandaTerimaForm.up_penerima.trim()) return 'Nama pengirim, penerima, dan UP wajib diisi.'
     if (!tandaTerimaForm.tgl_terima) return 'Tanggal terima wajib diisi.'
@@ -927,6 +934,7 @@ const submit = async () => {
         id_client: suratForm.id_client,
         pengirim: suratForm.pengirim,
         keterangan: suratForm.keterangan,
+        ...(canEditSuratDate.value ? { tgl_dibuat: suratForm.tgl_dibuat } : {}),
       })
     } else if (isSuratPpat.value) {
       response = await business.surat.SimpanNomorSuratPPAT({
@@ -935,6 +943,7 @@ const submit = async () => {
         id_client: suratForm.id_client,
         pengirim: suratForm.pengirim,
         keterangan: suratForm.keterangan,
+        ...(canEditSuratDate.value ? { tgl_dibuat: suratForm.tgl_dibuat } : {}),
       })
     } else if (isTandaTerima.value) {
       const payload = {
@@ -1061,6 +1070,7 @@ onMounted(async () => {
             <p v-if="error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ error }}</p>
 
             <ReportoriumModuleFields
+              :can-edit-surat-date="canEditSuratDate"
               :can-edit-notaris-date="isAdmin"
               :can-edit-book-dates='canEditBookDates'
               :can-edit-ppat-assignee='canEditPpatAssignee'
