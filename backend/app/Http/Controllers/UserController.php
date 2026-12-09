@@ -461,7 +461,7 @@ class UserController extends Controller
         $file->move($targetDirectory, $hashName);
 
         $oldPhoto = trim((string) $targetUser->foto);
-        $targetUser->update(['foto' => $hashName]);
+        $targetUser->forceFill(['foto' => $hashName])->save();
 
         if ($oldPhoto !== '' && $oldPhoto !== $hashName) {
             $oldPath = $targetDirectory . DIRECTORY_SEPARATOR . $oldPhoto;

@@ -82,4 +82,25 @@ class EmployeeBirthdayTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-10 00:00:01', 'Asia/Jakarta')); $this->get($photo)->assertNotFound();
         $this->get('/api/public/birthdays/photo/'.str_repeat('a',64))->assertNotFound();
     }
+    public function test_uploaded_photo_is_persisted_and_returned_on_fresh_login(): void
+    {
+        Schema::create('personal_access_tokens', function (Blueprint $t) {
+            $t->id(); $t->morphs('tokenable'); $t->string('name'); $t->string('token', 64)->unique();
+            $t->text('abilities')->nullable(); $t->timestamp('last_used_at')->nullable(); $t->timestamps();
+        });
+        $owner = $this->employee('photo-owner');
+        $owner->update(['password' => \Illuminate\Support\Facades\Hash::make('test-only-password')]);
+        $response = $this->actingAs($owner)->post('/api/auth/user/UploadFoto', [
+            'file' => UploadedFile::fake()->image('profile.png', 80, 80),
+        ])->assertOk();
+        $name = $response->json('data.foto');
+        $this->photoFiles[] = public_path('foto/'.$name);
+        $this->assertNotEmpty($name);
+        $this->assertFileExists(public_path('foto/'.$name));
+        $this->assertSame($name, $owner->fresh()->foto);
+        $login = app(\App\Services\AuthService::class)->signIn($owner->email, 'test-only-password');
+        $this->assertSame($name, $login['foto']);
+        $this->assertNotEmpty($login['access_token']);
+    }
+
 }
