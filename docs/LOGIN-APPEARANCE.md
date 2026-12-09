@@ -23,7 +23,7 @@ Tanggal lahir lengkap disembunyikan dari serialisasi User biasa. Hanya daftar ka
 
 ## Perayaan di login
 
-Login menampilkan ucapan **Selamat ulang tahun**, nama, foto profil, dan konfeti untuk seluruh karyawan aktif yang tanggal/bulan lahirnya sama dengan hari ini. Semua level dicakup, termasuk Notaris. Jika lebih dari satu orang berulang tahun, semuanya ditampilkan; jika foto belum ada, inisial menjadi pengganti.
+Login menampilkan ucapan **Selamat ulang tahun**, nama, foto profil, dan konfeti yang terus berulang selama ucapan tampil untuk seluruh karyawan aktif yang tanggal/bulan lahirnya sama dengan hari ini. Semua level dicakup, termasuk Notaris. Jika lebih dari satu orang berulang tahun, semuanya ditampilkan; jika foto belum ada, inisial menjadi pengganti.
 
 Pemilihan hari menggunakan **Asia/Jakarta**. API publik hanya mengirim nama dan URL foto orang yang berulang tahun hari itu; tidak mengirim tahun lahir, usia, email, ID akun, atau tanggal lahir lengkap. Token URL foto berlaku untuk tanggal berjalan. Pada hari lain, endpoint foto tersebut mengembalikan 404.
 
