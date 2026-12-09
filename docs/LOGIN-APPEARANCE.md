@@ -1,30 +1,50 @@
-# Tampilan login SIMANIS
+# Kolase login dan ulang tahun karyawan
 
-Admin dan Super Admin dapat membuka **Pengaturan → Tampilan Login** (`/settings-tampilan-login`).
+## Pengaturan kolase
 
-- Pilih foto JPG, PNG, atau WebP maksimal **2 MB**, resolusi maksimal 6000 × 6000 piksel.
-- Atur fokus foto: atas, tengah, atau bawah. Preview memperlihatkan potongan foto dan typography sebelum disimpan.
-- Ubah judul (Enter untuk baris baru), deskripsi, dan pesan penutup. Teks diperlakukan sebagai teks biasa, bukan HTML.
-- **Preview halaman login** membuka tampilan penuh tanpa logout untuk Admin/Super Admin; form login dinonaktifkan selama preview.
-- Klik **Simpan tampilan** untuk menerapkan perubahan ke halaman login semua pengguna.
-- **Gunakan foto bawaan** lalu simpan untuk kembali ke foto kantor sebelumnya; **Batalkan perubahan** mengembalikan seluruh form ke pengaturan yang tersimpan.
+Admin/Super Admin membuka **Pengaturan → Tampilan Login** (`/settings-tampilan-login`). Tambahkan 2–6 foto, atur urutan dengan tombol panah, lalu pilih fokus atas/tengah/bawah pada setiap foto. Preview mengikuti perubahan sebelum disimpan. Satu foto tetap ditampilkan utuh; tanpa pilihan foto, gambar bawaan dipakai.
 
-Panel login memakai ikon dokumen, agenda, dan arsip yang sesuai dengan modul SIMANIS. Pada layar kecil, foto dan judul ditempatkan di atas form; desktop menampilkan dua panel. Pengaturan foto tidak mengubah alur autentikasi, OTP WhatsApp, atau redirect setelah login.
+Setiap foto menerima JPG, PNG, atau WebP maksimal 2 MB dan 6000 × 6000 piksel. Total foto baru maksimal 6 MB per penyimpanan. Foto tersimpan dapat dipertahankan tanpa diunggah ulang. Penghapusan, urutan, dan penambahan dijalankan dalam satu transaksi agar kesalahan tidak menghilangkan kolase sebelumnya.
 
-## Penyimpanan dan akses
+Foto tunggal yang sudah disimpan sebelum pembaruan otomatis menjadi foto pertama kolase. Teks judul, deskripsi, pesan penutup, dan preview penuh tanpa logout tetap tersedia.
 
-Migrasi tambahan: `2026_12_09_090000_create_login_appearances_table.php`.
+## Tanggal lahir dan foto karyawan
 
-Tabel singleton `login_appearances` menyimpan teks, posisi foto, pelaku perubahan, serta foto branding dengan ukuran terbatas. Foto disimpan sebagai base64 di kolom longText agar otomatis mengikuti replikasi database kedua node HA; tidak bergantung pada sinkronisasi folder upload dan tidak mengubah MinIO atau dokumen client. Maksimum 2 MB menghasilkan payload penyimpanan sekitar 2,8 MB.
+Buka **Account Settings / Data User** (`/pages/account-settings`). Admin/Super Admin dapat:
 
-- `GET /api/public/login-appearance`: metadata publik tanpa payload foto, identitas admin, atau kredensial.
-- `GET /api/public/login-appearance/photo/{sha256}`: gambar publik bertipe JPEG/PNG/WebP; ETag dan cache URL berdasarkan hash. Endpoint ini hanya melayani foto branding yang sedang aktif.
-- `POST /api/auth/login-appearance`: multipart foto dan teks; wajib autentikasi Admin/Super Admin. Asisten dan Arsip ditolak di server. SVG serta format nonfoto ditolak.
+- Mengisi tanggal lahir langsung pada baris karyawan, lalu klik **Simpan tanggal**. Jalur ini juga berlaku untuk level lama/Notaris tanpa mengubah role mereka.
+- Mengisi atau mengubah tanggal lahir melalui dialog Tambah/Edit User.
+- Mengosongkan tanggal untuk menghentikan ucapan ulang tahun pengguna tersebut.
+- Menggunakan **Upload Foto** pada data karyawan untuk memasang foto profil yang dipakai dalam ucapan.
 
-Jika belum ada pengaturan, foto dan teks bawaan dipakai. Bila metadata API tidak tersedia, form login tetap tampil dengan branding bawaan. Foto yang dipilih memang akan tampil pada halaman masuk tanpa login.
+Tanggal lahir opsional, harus tanggal kalender valid dan tidak boleh di masa depan. Akun lama tidak diberi tanggal lahir perkiraan. Asisten/Arsip tidak dapat mengubah tanggal lahir, termasuk miliknya sendiri dan termasuk melalui request langsung. Request akun dari client lama yang tidak menyertakan tanggal lahir mempertahankan nilai tersimpan.
 
-## Validasi dan deployment
+Tanggal lahir lengkap disembunyikan dari serialisasi User biasa. Hanya daftar karyawan untuk Admin/Super Admin yang memuatnya untuk keperluan pengisian. API pengubahan tanggal khusus tidak mengubah nama, role, atau atribut akun lainnya.
 
-`LoginAppearanceTest` memeriksa pembatasan role, metadata publik, upload dan tipe gambar, batas ukuran/dimensi, penggantian teks tanpa kehilangan foto, ETag/304, serta pemulihan foto bawaan. Uji browser memakai API login dan save tiruan supaya tidak mengirim OTP sungguhan. Tampilan desktop/mobile serta preview admin diperiksa melalui screenshot.
+## Perayaan di login
 
-Backup database dan berkas sebelum migrasi. Pada HA, jalankan migrasi hanya pada primary lalu pastikan tabel ada di standby sebelum memasang aplikasi. Rollback aplikasi dapat mempertahankan tabel tambahan; jangan menghapus tabel setelah pengguna mengunggah foto tanpa backup.
+Login menampilkan ucapan **Selamat ulang tahun**, nama, foto profil, dan konfeti untuk seluruh karyawan aktif yang tanggal/bulan lahirnya sama dengan hari ini. Semua level dicakup, termasuk Notaris. Jika lebih dari satu orang berulang tahun, semuanya ditampilkan; jika foto belum ada, inisial menjadi pengganti.
+
+Pemilihan hari menggunakan **Asia/Jakarta**. API publik hanya mengirim nama dan URL foto orang yang berulang tahun hari itu; tidak mengirim tahun lahir, usia, email, ID akun, atau tanggal lahir lengkap. Token URL foto berlaku untuk tanggal berjalan. Pada hari lain, endpoint foto tersebut mengembalikan 404.
+
+Halaman mengecek perubahan setiap menit ketika tab terlihat, saat kembali ke tab, dan pada pergantian hari. Ucapan lama dihapus saat kedaluwarsa, termasuk bila API sedang tidak tersedia. Kegagalan fitur ulang tahun tidak menghalangi login/OTP. Konfeti berjalan satu kali dan dinonaktifkan untuk perangkat dengan preferensi reduced motion. Tanggal 29 Februari dicocokkan tepat pada 29 Februari; tidak digeser ke 28 Februari pada tahun biasa.
+
+## Teknis dan deployment
+
+Migrasi tambahan: `2026_12_09_120000_add_employee_birthdays_and_login_collage.php`. Migrasi menambahkan `users.birth_date` nullable dan tabel `login_appearance_photos`, serta menyalin foto login lama jika tersedia. `login_appearances` tetap menyimpan pengaturan typography.
+
+Foto kolase disimpan per baris dalam database untuk mengikuti replikasi HA. Ukuran per foto dibatasi agar payload base64 berada di bawah batas paket MySQL kantor. Foto ulang tahun menggunakan file profil existing di `public/foto`; endpoint tidak menerima nama file dari pengguna dan memvalidasi MIME gambar. Penyimpanan dokumen dan MinIO tidak diubah.
+
+Endpoint:
+
+- `GET /api/public/login-appearance`: metadata kolase dan teks, tanpa payload gambar/identitas admin.
+- `GET /api/public/login-appearance/photo/{hash}`: foto kolase dengan cache berdasarkan hash.
+- `POST /api/auth/login-appearance`: pengaturan teks dan kolase, khusus Admin/Super Admin.
+- `GET /api/public/birthdays`: nama dan foto ulang tahun hari berjalan.
+- `GET /api/public/birthdays/photo/{token}`: foto profil peserta ulang tahun hari berjalan.
+- `POST /api/auth/user/UpdateBirthDate`: pengisian tanggal lahir saja, khusus Admin/Super Admin.
+- `POST /api/auth/user/SaveAccount`: pengisian tanggal lahir melalui formulir akun; aturan akses yang sama diterapkan.
+
+Backup database serta aplikasi sebelum migrasi. Pada HA, jalankan migrasi pada primary saja dan pastikan schema direplikasi sebelum rilis standby. Rollback aplikasi dapat mempertahankan schema tambahan. Jangan menghapus tabel foto/tanggal lahir setelah ada pengisian tanpa backup.
+
+Validasi meliputi migrasi foto lama, multi-upload/urutan/penghapusan/rollback, pembatasan role, kerahasiaan payload tanggal lahir, pergantian hari Jakarta, 29 Februari, token foto harian, serta regresi manajemen arsip/nomor/tanggal. Uji browser memakai data tiruan, mencakup desktop/mobile, beberapa ulang tahun, konfeti/reduced motion, input tanggal admin, dan kedaluwarsa otomatis.

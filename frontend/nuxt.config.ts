@@ -17,6 +17,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   routeRules: {
     '/dashboard': { ssr: false },
+    '/settings-tampilan-login': { ssr: false },
+    '/pages/account-settings': { ssr: false },
     '/settings-whatsapp-broadcast': { ssr: false },
   },
   css: ['~/assets/css/main.css'],

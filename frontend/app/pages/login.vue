@@ -156,7 +156,7 @@
       </div>
     </div>
 
-    <div class="login-visual"><LoginHero :appearance="appearance" :photo-url="photoUrl" /></div>
+    <div class="login-visual"><LoginHero :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
   </div>
 </template>
 
@@ -182,7 +182,7 @@ type LoginResponse = {
   }
 }
 
-const { appearance, photoUrl, load: loadAppearance } = useLoginAppearance()
+const { appearance, photoUrl, collagePhotos, load: loadAppearance } = useLoginAppearance()
 onMounted(() => { void loadAppearance().catch(() => { /* Keep default branding if the API is unavailable. */ }) })
 
 const business = useLegacyBusiness()

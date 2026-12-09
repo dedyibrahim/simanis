@@ -114,6 +114,7 @@ type UserRow = RowRecord & {
   email?: string
   email_verified_at?: string
   phone?: string
+  birth_date?: string | null
   login_otp_enabled?: boolean | number
   foto?: string
   created_at?: string
@@ -143,6 +144,7 @@ type UserForm = {
   level_user: string
   roles: string[]
   phone: string
+  birth_date: string
   password: string
   password_confirmation: string
   login_otp_enabled: boolean
@@ -405,6 +407,7 @@ const userForm = reactive<UserForm>({
   level_user: '',
   roles: ['Asisten'],
   phone: '',
+  birth_date: '',
   password: '',
   password_confirmation: '',
   login_otp_enabled: false,
@@ -722,6 +725,20 @@ const downloadDatabaseBackup = async (fileName: string) => {
   }
 }
 
+const employeeApi = useApi()
+const employeeBirthDates = reactive<Record<string, string>>({})
+const savingBirthDate = ref('')
+const saveEmployeeBirthDate = async (row: UserRow) => {
+  const id = userIdValue(row)
+  if (!canManageUserCrud.value || savingBirthDate.value || employeeBirthDates[id] === undefined) return
+  savingBirthDate.value = id; errorMessage.value = ''
+  try {
+    const result = await employeeApi.request<{ data: { birth_date: string | null }; message: string }>('/auth/user/UpdateBirthDate', { method: 'POST', body: { id_user: id, birth_date: employeeBirthDates[id] || null } })
+    row.birth_date = result.data.birth_date; delete employeeBirthDates[id]; responseMessage.value = result.message
+  } catch (cause) { errorMessage.value = (cause as { data?: { message?: string } })?.data?.message || 'Tanggal lahir belum berhasil disimpan.' }
+  finally { savingBirthDate.value = '' }
+}
+
 const userDisplayName = (row: UserRow) => String(row.nama_lengkap || row.name || '-')
 const userIdValue = (row: UserRow) => String(row.id_user || row.id || '')
 const isOwnUserRow = (row: UserRow) => userIdValue(row) === currentUserId.value
@@ -783,6 +800,7 @@ const resetUserForm = () => {
   userForm.email = ''
   userForm.level_user = 'Asisten'
   userForm.roles = ['Asisten']
+  userForm.birth_date = ''
   userForm.phone = ''
   userForm.password = ''
   userForm.password_confirmation = ''
@@ -821,6 +839,7 @@ const openEditUserDialog = (row: UserRow) => {
   userForm.email = String(row.email || '')
   userForm.level_user = String(row.level_user || 'Asisten')
   userForm.roles = Array.isArray(row.roles) && row.roles.length ? [...row.roles] : [userForm.level_user]
+  userForm.birth_date = String(row.birth_date || '').slice(0, 10)
   userForm.phone = String(row.phone || '')
   userForm.password = ''
   userForm.password_confirmation = ''
@@ -877,6 +896,7 @@ const saveUserForm = async () => {
       login_otp_enabled: canManageUserCrud.value ? userForm.login_otp_enabled : undefined,
     }
 
+    if (canManageUserCrud.value) payload.birth_date = userForm.birth_date || null
     payload.roles = canManageUserCrud.value ? userForm.roles : undefined
     payload.level_user = canManageUserCrud.value ? (roleOptions.find(role => userForm.roles.includes(role)) || userForm.level_user) : currentUserRole.value
 
@@ -3844,6 +3864,7 @@ watch(
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Email</th>
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Role</th>
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Phone</th>
+                    <th v-if="canManageUserCrud" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Tanggal lahir</th>
                     <th v-if="canManageUserCrud" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">OTP Login</th>
                     <th class="w-[220px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Aksi</th>
                   </tr>
@@ -3855,6 +3876,7 @@ watch(
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.email) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(Array.isArray(row.roles) ? row.roles.join(' + ') : row.level_user) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.phone) }}</td>
+                    <td v-if="canManageUserCrud" class="min-w-44 px-4 py-3 text-sm"><input type="date" :aria-label="`Tanggal lahir ${userDisplayName(row)}`" :value="employeeBirthDates[userIdValue(row)] ?? row.birth_date ?? ''" :max="archiveToday()" :disabled="Boolean(savingBirthDate)" class="h-9 w-40 rounded-lg border border-slate-300 px-2 text-xs" @input="employeeBirthDates[userIdValue(row)] = ($event.target as HTMLInputElement).value"><button v-if="employeeBirthDates[userIdValue(row)] !== undefined" type="button" :disabled="Boolean(savingBirthDate)" class="mt-2 block rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" @click="saveEmployeeBirthDate(row)">{{ savingBirthDate === userIdValue(row) ? 'Menyimpan...' : 'Simpan tanggal' }}</button></td>
                     <td v-if="canManageUserCrud" class="px-4 py-3 text-sm">
                       <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="row.login_otp_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
                         {{ row.login_otp_enabled ? 'Aktif' : 'Nonaktif' }}
@@ -5288,6 +5310,11 @@ watch(
               </span>
               <span class="text-xs text-slate-500">Bisa lebih dari satu role. Role Admin/Super Admin hanya dapat diubah oleh Super Admin.</span>
             </div>
+            <label v-if="canManageUserCrud" class="flex flex-col gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal lahir karyawan</span>
+              <input v-model="userForm.birth_date" type="date" :max="archiveToday()" class="h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+              <span class="text-xs text-slate-500">Opsional. Ucapan dan foto profil tampil di login pada hari ulang tahun, tanpa usia/tahun lahir. Hanya Admin/Super Admin yang dapat mengubah tanggal ini.</span>
+            </label>
             <label class="flex flex-col gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</span>
               <input v-model="userForm.email" type="email" class="h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />

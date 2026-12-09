@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { DocumentTextIcon, CalendarDaysIcon, ArchiveBoxIcon, BuildingOffice2Icon } from '@heroicons/vue/24/outline'
-import type { LoginAppearance } from '~/composables/useLoginAppearance'
-const props = defineProps<{ appearance: LoginAppearance; photoUrl: string }>()
-const failed = ref(false)
-watch(() => props.photoUrl, () => { failed.value = false })
+import type { LoginAppearance, LoginCollageImage } from '~/composables/useLoginAppearance'
+const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[] }>()
+const gallery = computed(() => props.photos?.length ? props.photos : [{ id: 'default', url: props.photoUrl, position: props.appearance.position }])
+const failed = ref<string[]>([])
+watch(() => gallery.value.map(photo => photo.url).join('|'), () => { failed.value = [] })
+const { people: birthdays, birthdayDate } = useLoginBirthdays()
 const features = [
   { icon: DocumentTextIcon, title: 'Pekerjaan terarah', detail: 'Akta & transaksi' },
   { icon: CalendarDaysIcon, title: 'Agenda terhubung', detail: 'Jadwal & tanda tangan' },
@@ -11,11 +13,14 @@ const features = [
 ]
 </script>
 <template>
-  <section class="login-hero" aria-label="SIMANIS untuk kantor Notaris dan PPAT">
-    <img :src="failed ? '/images/login-simanis-bg.jpeg' : photoUrl" alt="Kebersamaan tim kantor Notaris dan PPAT" class="login-hero-photo" :style="{ objectPosition: appearance.position }" @error="failed = true">
+  <section class="login-hero" :class="{ 'login-hero--birthday': birthdays.length > 0 }" aria-label="SIMANIS untuk kantor Notaris dan PPAT">
+    <div class="login-photo-collage" :class="`login-photo-collage--${gallery.length}`" aria-label="Kolase foto kantor">
+      <div v-for="(photo, index) in gallery" :key="photo.id" class="login-photo-tile"><img :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></div>
+    </div>
     <div class="login-hero-shade"></div>
     <div class="login-hero-content">
       <div class="login-hero-brand"><span class="login-hero-brand-icon"><BuildingOffice2Icon class="h-5 w-5" /></span><span>NOTARIS &amp; PPAT<span class="login-hero-brand-caption">Ruang kerja bersama</span></span><span class="login-hero-tag">SIMANIS</span></div>
+      <LoginBirthdayBanner v-if="birthdays.length" :key="birthdayDate + birthdays.map(person => person.name).join('|')" class="login-hero-birthday" :people="birthdays" :date="birthdayDate" />
       <div class="login-hero-story"><p class="login-hero-kicker"><span></span>TERTIB DALAM SETIAP LANGKAH</p><h2>{{ appearance.heading }}</h2><p class="login-hero-description">{{ appearance.description }}</p></div>
       <div class="login-hero-bottom"><div class="login-hero-features"><div v-for="feature in features" :key="feature.title" class="login-hero-feature"><span class="login-hero-feature-icon"><component :is="feature.icon" class="h-5 w-5" /></span><div><h3>{{ feature.title }}</h3><p>{{ feature.detail }}</p></div></div></div><p class="login-hero-caption">{{ appearance.caption }}</p></div>
     </div>
@@ -42,4 +47,15 @@ const features = [
 @media(min-width:1280px){.login-hero-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.login-hero-feature{align-items:flex-start;flex-direction:column;gap:10px}}
 @media(max-width:1023px){.login-hero{min-height:290px;border-radius:24px}.login-hero-content{padding:24px}.login-hero-story{padding-top:40px}.login-hero-story h2{font-size:36px}.login-hero-description,.login-hero-bottom,.login-hero-kicker{display:none}.login-hero-brand{font-size:10px}.login-hero-brand-icon{width:34px;height:34px}.login-hero-shade{background:linear-gradient(180deg,#08182533,#081825aa)}.login-hero-story{margin-top:auto}.login-hero-story h2{max-width:450px}}
 @media(prefers-reduced-motion:no-preference){.login-hero-photo{animation:photo-in .8s ease-out}.login-hero-story{animation:story-in .6s ease-out}@keyframes photo-in{from{transform:scale(1.025)}to{transform:scale(1)}}@keyframes story-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
+</style>
+<style scoped>
+.login-photo-collage{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;background:#0b2633}
+.login-photo-tile{position:relative;min-width:0;min-height:0;overflow:hidden}
+.login-photo-collage--1,.login-photo-collage--2{grid-template-rows:minmax(0,1fr)}
+.login-photo-collage--1{grid-template-columns:minmax(0,1fr)}
+.login-photo-collage--3 .login-photo-tile:first-child,.login-photo-collage--5 .login-photo-tile:first-child{grid-row:span 2}
+.login-photo-collage--5,.login-photo-collage--6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.login-hero-birthday{margin-top:24px}.login-hero--birthday .login-hero-story{padding-top:28px}
+.login-hero-story h2,.login-hero-description,.login-hero-caption{overflow-wrap:anywhere}
+@media(max-width:1023px){.login-photo-collage{gap:4px}.login-hero--birthday{min-height:340px}.login-hero--birthday .login-hero-story{display:none}.login-hero-birthday{margin-top:24px}}
 </style>

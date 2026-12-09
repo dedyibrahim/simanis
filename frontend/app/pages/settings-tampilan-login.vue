@@ -1,55 +1,68 @@
 <script setup lang="ts">
-import { PhotoIcon, ArrowUpTrayIcon, ArrowPathIcon, CheckIcon } from '@heroicons/vue/24/outline'
-import type { LoginAppearance } from '~/composables/useLoginAppearance'
+import { PhotoIcon, ArrowUpTrayIcon, ArrowPathIcon, CheckIcon, XMarkIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
+import type { LoginAppearance, LoginCollageImage } from '~/composables/useLoginAppearance'
 definePageMeta({ middleware: ['auth', 'admin-only'] })
 useHead({ title: 'Tampilan Login' })
 const api = useApi()
 const { appearance, photoUrl, load } = useLoginAppearance()
 const form = reactive(defaultLoginAppearance())
-const loading = ref(true)
-const saving = ref(false)
-const error = ref('')
-const message = ref('')
-const file = ref<File | null>(null)
+const loading = ref(true), saving = ref(false), error = ref(''), message = ref('')
+type GalleryItem = { key: string; id?: string; file?: File; url: string; position: 'top' | 'center' | 'bottom' }
+const gallery = ref<GalleryItem[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
-const previewUrl = ref('')
-const removePhoto = ref(false)
-const clearFile = () => { if (previewUrl.value) URL.revokeObjectURL(previewUrl.value); previewUrl.value = ''; file.value = null; if (fileInput.value) fileInput.value.value = '' }
-onBeforeUnmount(clearFile)
+let sequence = 0
+const revoke = (item: GalleryItem) => { if (item.file) URL.revokeObjectURL(item.url) }
+const clearGallery = () => { gallery.value.forEach(revoke); gallery.value = []; if (fileInput.value) fileInput.value.value = '' }
+onBeforeUnmount(clearGallery)
 const previewAppearance = computed<LoginAppearance>(() => ({ ...form }))
-const previewPhoto = computed(() => previewUrl.value || (removePhoto.value ? '/images/login-simanis-bg.jpeg' : photoUrl.value))
-const hydrate = () => { Object.assign(form, appearance.value); removePhoto.value = false; clearFile() }
+const previewPhotos = computed<LoginCollageImage[]>(() => gallery.value.map(item => ({ id: item.key, url: item.url, position: item.position })))
+const pendingSize = computed(() => gallery.value.reduce((total, item) => total + (item.file?.size || 0), 0))
+const hydrate = () => {
+  clearGallery(); Object.assign(form, appearance.value)
+  gallery.value = (appearance.value.photos || []).map(photo => ({ key: photo.id, id: photo.id, url: api.withBase(photo.path), position: photo.position }))
+}
 onMounted(async () => { try { await load(); hydrate() } catch { error.value = 'Pengaturan belum berhasil dimuat. Coba muat ulang halaman.' } finally { loading.value = false } })
 const choose = (event: Event) => {
-  const selected = (event.target as HTMLInputElement).files?.[0]
-  if (!selected) return
-  error.value = ''; message.value = ''
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type) || selected.size > 2 * 1024 * 1024) { error.value = 'Gunakan JPG, PNG, atau WebP maksimal 2 MB.'; (event.target as HTMLInputElement).value = ''; return }
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-  file.value = selected; previewUrl.value = URL.createObjectURL(selected); removePhoto.value = false
+  const files = Array.from((event.target as HTMLInputElement).files || [])
+  if (!files.length) return
+  error.value = ''; message.value = ''; (event.target as HTMLInputElement).value = ''
+  if (gallery.value.length + files.length > 6) { error.value = 'Kolase maksimal 6 foto. Hapus salah satu foto sebelum menambah.'; return }
+  if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) { error.value = 'Setiap foto harus JPG, PNG, atau WebP maksimal 2 MB.'; return }
+  if (pendingSize.value + files.reduce((sum, file) => sum + file.size, 0) > 6 * 1024 * 1024) { error.value = 'Total foto baru maksimal 6 MB per penyimpanan.'; return }
+  for (const file of files) gallery.value.push({ key: `new-${sequence++}`, file, url: URL.createObjectURL(file), position: 'center' })
 }
-const resetPhoto = () => { clearFile(); removePhoto.value = true; message.value = '' }
+const remove = (index: number) => { const item = gallery.value[index]; if (item) revoke(item); gallery.value.splice(index, 1); message.value = '' }
+const move = (index: number, direction: number) => { const target = index + direction; if (target < 0 || target >= gallery.value.length) return; const [item] = gallery.value.splice(index, 1); if (item) gallery.value.splice(target, 0, item); message.value = '' }
+const resetPhoto = () => { clearGallery(); message.value = '' }
 const undo = () => { hydrate(); error.value = ''; message.value = '' }
 const save = async () => {
   if (saving.value || loading.value) return
   saving.value = true; error.value = ''; message.value = ''
   const body = new FormData()
   for (const key of ['heading', 'description', 'caption', 'position'] as const) body.append(key, form[key])
-  body.append('remove_photo', removePhoto.value ? '1' : '0')
-  if (file.value) body.append('photo', file.value)
+  body.append('gallery_mode', '1')
+  let newIndex = 0
+  for (const item of gallery.value) {
+    if (item.id) { body.append('keep_photos[]', item.id); body.append(`photo_positions[${item.id}]`, item.position); body.append('photo_order[]', item.id) }
+    else if (item.file) { body.append('photos[]', item.file); body.append(`new_positions[${newIndex}]`, item.position); body.append('photo_order[]', `new:${newIndex}`); newIndex++ }
+  }
   try { const response = await api.request<{ data: LoginAppearance; message: string }>('/auth/login-appearance', { method: 'POST', body }); appearance.value = response.data; hydrate(); message.value = response.message }
   catch (cause) { error.value = (cause as { data?: { message?: string } })?.data?.message || 'Pengaturan belum berhasil disimpan.' }
   finally { saving.value = false }
 }
-</script>
-<template>
+</script><template>
   <div class="space-y-5">
     <SurfaceCard class="p-6"><p class="display-kicker">Identitas kantor</p><div class="mt-2 flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-semibold text-slate-900">Tampilan Login</h1><p class="mt-2 text-sm text-slate-500">Sambut tim dengan foto kantor dan pesan yang mencerminkan SIMANIS.</p></div><a href="/login?preview=1" target="_blank" rel="noopener" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Buka halaman login ↗</a></div></SurfaceCard>
     <p v-if="message" role="status" class="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700"><CheckIcon class="h-5 w-5" />{{ message }}</p>
     <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(320px,.85fr)_minmax(0,1.15fr)]">
-      <SurfaceCard class="p-6"><form class="space-y-6" @submit.prevent="save"><fieldset :disabled="loading || saving" class="space-y-6 disabled:opacity-60"><div><h2 class="font-semibold text-slate-900">Foto utama</h2><p class="mt-1 text-sm leading-relaxed text-slate-500">Gunakan foto tim atau suasana kantor. Foto landscape memberi ruang lebih untuk typography.</p><label class="mt-4 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-blue-400 hover:bg-blue-50 focus-within:ring-2 focus-within:ring-blue-500"><span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-sm"><PhotoIcon class="h-6 w-6" /></span><span class="text-sm font-semibold text-slate-700">{{ file ? file.name : 'Pilih foto kantor' }}</span><span class="text-xs text-slate-500">JPG, PNG, WebP · Maks. 2 MB · Maks. 6000 × 6000 px</span><input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="Pilih foto kantor" @change="choose"><span class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"><ArrowUpTrayIcon class="h-4 w-4" />{{ file ? 'Ganti pilihan foto' : 'Pilih file' }}</span></label><button type="button" class="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800" @click="resetPhoto"><ArrowPathIcon class="h-4 w-4" />Gunakan foto bawaan</button><p v-if="removePhoto" class="mt-2 text-xs text-amber-700">Foto bawaan akan digunakan setelah disimpan.</p></div><label class="block text-sm font-medium text-slate-700">Posisi foto<select v-model="form.position" class="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3"><option value="top">Fokus bagian atas</option><option value="center">Fokus bagian tengah</option><option value="bottom">Fokus bagian bawah</option></select><span class="mt-2 block text-xs font-normal text-slate-500">Pilih posisi agar wajah tim tetap terlihat saat foto dipotong.</span></label><div class="border-t border-slate-200 pt-5"><h2 class="font-semibold text-slate-900">Typography &amp; pesan</h2><label class="mt-4 block text-sm font-medium text-slate-700">Judul utama<textarea v-model="form.heading" rows="3" maxlength="120" required class="mt-2 w-full rounded-xl border border-slate-300 p-3"></textarea><span class="text-xs font-normal text-slate-500">Gunakan Enter untuk mengatur baris judul.</span></label><label class="mt-4 block text-sm font-medium text-slate-700">Deskripsi<textarea v-model="form.description" rows="3" maxlength="300" required class="mt-2 w-full rounded-xl border border-slate-300 p-3"></textarea></label><label class="mt-4 block text-sm font-medium text-slate-700">Pesan penutup<input v-model="form.caption" maxlength="160" required class="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3"></label></div></fieldset><div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-5"><button type="button" :disabled="loading || saving" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50" @click="undo">Batalkan perubahan</button><button type="submit" :disabled="loading || saving" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ saving ? 'Menyimpan...' : 'Simpan tampilan' }}</button></div></form></SurfaceCard>
-      <div class="space-y-3"><div class="flex items-center justify-between px-1"><p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Preview langsung</p><span class="text-xs text-slate-500">{{ loading ? 'Memuat...' : 'Perubahan belum diterapkan sebelum disimpan' }}</span></div><LoginHero :appearance="previewAppearance" :photo-url="previewPhoto" /><p class="px-1 text-xs leading-relaxed text-slate-500">Pengaturan berlaku untuk halaman login seluruh pengguna. Hanya Admin dan Super Admin yang dapat mengubahnya.</p></div>
+      <SurfaceCard class="p-6"><form class="space-y-6" @submit.prevent="save"><fieldset :disabled="loading || saving" class="space-y-6 disabled:opacity-60"><div><h2 class="font-semibold text-slate-900">Kolase foto kantor</h2><p class="mt-1 text-sm leading-relaxed text-slate-500">Pilih 2?6 foto untuk kolase. Atur urutan dan fokus setiap foto sambil melihat preview.</p>
+<label class="mt-4 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center transition hover:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500"><PhotoIcon class="h-8 w-8 text-blue-600" /><span class="text-sm font-semibold text-slate-700">Tambah foto ke kolase ({{ gallery.length }}/6)</span><span class="text-xs text-slate-500">JPG / PNG / WebP ? 2 MB per foto ? Total unggahan 6 MB</span><input ref="fileInput" type="file" multiple accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="Tambah foto kolase" @change="choose"><span class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><ArrowUpTrayIcon class="h-4 w-4" />Pilih beberapa foto</span></label>
+<div v-if="gallery.length" class="mt-4 space-y-3"><div v-for="(item, index) in gallery" :key="item.key" class="flex gap-3 rounded-xl border border-slate-200 p-3"><img :src="item.url" :alt="`Preview foto ${index + 1}`" class="h-24 w-20 shrink-0 rounded-lg object-cover" :style="{ objectPosition: item.position }"><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><p class="truncate text-sm font-semibold">Foto {{ index + 1 }}<span v-if="item.file" class="ml-1 text-xs font-normal text-blue-600">Baru</span></p><button type="button" :aria-label="`Hapus foto ${index + 1}`" class="rounded-lg p-1.5 text-red-600 hover:bg-red-50" @click="remove(index)"><XMarkIcon class="h-4 w-4" /></button></div><label class="mt-2 block text-xs text-slate-500">Fokus foto {{ index + 1 }}<select v-model="item.position" class="mt-1 h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700"><option value="top">Bagian atas</option><option value="center">Bagian tengah</option><option value="bottom">Bagian bawah</option></select></label><div class="mt-2 flex gap-2"><button type="button" :disabled="index === 0" :aria-label="`Majukan foto ${index + 1}`" class="rounded border border-slate-300 p-1 disabled:opacity-30" @click="move(index, -1)"><ArrowLeftIcon class="h-3 w-3" /></button><button type="button" :disabled="index === gallery.length - 1" :aria-label="`Mundurkan foto ${index + 1}`" class="rounded border border-slate-300 p-1 disabled:opacity-30" @click="move(index, 1)"><ArrowRightIcon class="h-3 w-3" /></button></div></div></div></div>
+<p v-if="gallery.length === 1" class="mt-3 text-xs text-amber-700">Tambahkan setidaknya satu foto lagi untuk membentuk kolase.</p><p v-if="!gallery.length" class="mt-3 text-xs text-slate-500">Foto bawaan digunakan jika kolase kosong.</p><button type="button" class="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800" @click="resetPhoto"><ArrowPathIcon class="h-4 w-4" />Kosongkan kolase / gunakan bawaan</button>
+</div>
+<div class="border-t border-slate-200 pt-5"><h2 class="font-semibold text-slate-900">Typography &amp; pesan</h2><label class="mt-4 block text-sm font-medium text-slate-700">Judul utama<textarea v-model="form.heading" rows="3" maxlength="120" required class="mt-2 w-full rounded-xl border border-slate-300 p-3"></textarea><span class="text-xs font-normal text-slate-500">Gunakan Enter untuk mengatur baris judul.</span></label><label class="mt-4 block text-sm font-medium text-slate-700">Deskripsi<textarea v-model="form.description" rows="3" maxlength="300" required class="mt-2 w-full rounded-xl border border-slate-300 p-3"></textarea></label><label class="mt-4 block text-sm font-medium text-slate-700">Pesan penutup<input v-model="form.caption" maxlength="160" required class="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3"></label></div></fieldset><div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-5"><button type="button" :disabled="loading || saving" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50" @click="undo">Batalkan perubahan</button><button type="submit" :disabled="loading || saving" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ saving ? 'Menyimpan...' : 'Simpan tampilan' }}</button></div></form></SurfaceCard>
+      <div class="space-y-3"><div class="flex items-center justify-between px-1"><p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Preview langsung</p><span class="text-xs text-slate-500">{{ loading ? 'Memuat...' : 'Perubahan belum diterapkan sebelum disimpan' }}</span></div><LoginHero :appearance="previewAppearance" :photo-url="gallery.length ? photoUrl : '/images/login-simanis-bg.jpeg'" :photos="previewPhotos" /><p class="px-1 text-xs leading-relaxed text-slate-500">Ucapan ulang tahun otomatis mengikuti tanggal lahir dan foto profil di Data User. Pengaturan kolase berlaku untuk halaman login seluruh pengguna. Hanya Admin dan Super Admin yang dapat mengubahnya.</p></div>
     </div>
   </div>
 </template>

@@ -19,6 +19,9 @@ class LoginAppearanceTest extends TestCase
         DB::purge('sqlite');
         require_once database_path('migrations/2026_12_09_090000_create_login_appearances_table.php');
         (new \CreateLoginAppearancesTable())->up();
+        Schema::create('users', function (Blueprint $table) { $table->id(); });
+        require_once database_path('migrations/2026_12_09_120000_add_employee_birthdays_and_login_collage.php');
+        (new \AddEmployeeBirthdaysAndLoginCollage())->up();
     }
 
     private function actor(string $role): User
@@ -71,5 +74,35 @@ class LoginAppearanceTest extends TestCase
         $this->post('/api/auth/login-appearance', $this->payload() + ['photo' => UploadedFile::fake()->image('team.png'), 'remove_photo' => true])->assertStatus(422);
         $this->postJson('/api/auth/login-appearance', array_merge($this->payload(), ['position' => 'invalid']))->assertStatus(422);
         $this->assertSame(0, DB::table('login_appearances')->count());
+    }
+    public function test_collage_upload_order_removal_and_transactional_validation(): void
+    {
+        $this->actingAs($this->actor('Admin'));
+        $first=$this->post('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'photos'=>[UploadedFile::fake()->image('one.png',120,80),UploadedFile::fake()->image('two.png',80,120)],'photo_order'=>['new:1','new:0'],'new_positions'=>['top','bottom']])->assertOk()->assertJsonCount(2,'data.photos');
+        $photos=$first->json('data.photos');$this->assertSame('bottom',$photos[0]['position']);$this->assertSame('top',$photos[1]['position']);
+        $this->get('/api'.$photos[0]['path'])->assertOk();
+        $updated=$this->post('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'keep_photos'=>[$photos[0]['id']],'photos'=>[UploadedFile::fake()->image('three.png',120,120)],'photo_order'=>['new:0',$photos[0]['id']]])->assertOk()->assertJsonCount(2,'data.photos');
+        $this->assertSame($photos[0]['id'],$updated->json('data.photos.1.id'));$this->get('/api'.$photos[1]['path'])->assertNotFound();
+        $this->postJson('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'keep_photos'=>[str_repeat('a',8).'-aaaa-aaaa-aaaa-'.str_repeat('a',12)]])->assertStatus(422);
+        $this->assertSame(2,DB::table('login_appearance_photos')->count());
+        $this->post('/api/auth/login-appearance',$this->payload()+['photos'=>array_map(fn($i)=>UploadedFile::fake()->image('photo'.$i.'.png'),range(1,5))])->assertStatus(422);
+        $this->assertSame(2,DB::table('login_appearance_photos')->count());
+        $this->postJson('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true])->assertOk()->assertJsonCount(0,'data.photos')->assertJsonPath('data.photo_path',null);
+    }
+    public function test_invalid_collage_order_rolls_back_replacement(): void
+    {
+        $this->actingAs($this->actor('Admin'));
+        $first=$this->post('/api/auth/login-appearance',$this->payload()+['photo'=>UploadedFile::fake()->image('one.png')])->assertOk();
+        $this->post('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'photos'=>[UploadedFile::fake()->image('replacement.png')],'photo_order'=>['new:5']])->assertStatus(422);
+        $this->get('/api'.$first->json('data.photo_path'))->assertOk();$this->assertSame(1,DB::table('login_appearance_photos')->count());
+    }
+    public function test_migration_preserves_existing_single_photo_as_first_collage_tile(): void
+    {
+        (new \AddEmployeeBirthdaysAndLoginCollage())->down();
+        $file=UploadedFile::fake()->image('legacy.png',120,80);$bytes=file_get_contents($file->getRealPath());$hash=hash('sha256',$bytes);
+        DB::table('login_appearances')->insert($this->payload()+['id'=>1,'image_data'=>base64_encode($bytes),'image_mime'=>'image/png','image_hash'=>$hash,'created_at'=>now(),'updated_at'=>now()]);
+        (new \AddEmployeeBirthdaysAndLoginCollage())->up();
+        $this->getJson('/api/public/login-appearance')->assertOk()->assertJsonCount(1,'data.photos')->assertJsonPath('data.photos.0.path','/public/login-appearance/photo/'.$hash)->assertJsonPath('data.photos.0.position','top');
+        $this->get('/api/public/login-appearance/photo/'.$hash)->assertOk();
     }
 }

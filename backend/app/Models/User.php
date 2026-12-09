@@ -28,6 +28,7 @@ class User extends Authenticatable
         'level_user',
         'phone',
         'login_otp_enabled',
+        'birth_date',
         'email',
         'password',
     ];
@@ -40,6 +41,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'birth_date',
     ];
 
     /**

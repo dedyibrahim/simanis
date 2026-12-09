@@ -73,6 +73,11 @@ class UserController extends Controller
             ], 401);
         }
 
+        if ($request->exists('birth_date')) {
+            abort_unless($this->isAdminOrSuper($authUser), 403, 'Hanya Admin/Super Admin yang dapat mengisi atau mengubah tanggal lahir karyawan.');
+            $request->validate(['birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()]]);
+        }
+
         $targetIdUser = trim((string) $request->post('id_user'));
         $isCreate = $targetIdUser === '';
 
@@ -104,6 +109,8 @@ class UserController extends Controller
                 'password' => Hash::make((string) $validated['password']),
                 'login_otp_enabled' => (bool) ($validated['login_otp_enabled'] ?? false),
             ];
+
+            if ($request->exists('birth_date')) $data['birth_date'] = $request->input('birth_date');
 
             $roleService = app(\App\Services\UserRoleService::class);
             $roles = $roleService->resolve($request, null);
@@ -158,6 +165,8 @@ class UserController extends Controller
                 : (bool) $targetUser->login_otp_enabled,
         ];
 
+        if ($request->exists('birth_date')) $data['birth_date'] = $request->input('birth_date');
+
         $roleService = app(\App\Services\UserRoleService::class);
         $beforeRoles = $targetUser->roles;
         $roles = $roleService->resolve($request, $targetUser);
@@ -172,6 +181,15 @@ class UserController extends Controller
             'message' => 'Update Account Successfully',
             'data' => [],
         ], 200);
+    }
+
+    public function UpdateBirthDate(Request $request)
+    {
+        abort_unless($this->isAdminOrSuper($request->user()), 403, 'Hanya Admin/Super Admin yang dapat mengubah tanggal lahir karyawan.');
+        $data = $request->validate(['id_user' => ['required', 'string', 'exists:users,id_user'], 'birth_date' => ['present', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()]]);
+        $target = User::where('id_user', $data['id_user'])->firstOrFail();
+        $target->update(['birth_date' => $data['birth_date']]);
+        return response()->json(['message' => 'Tanggal lahir karyawan berhasil disimpan.', 'data' => ['birth_date' => $target->birth_date]]);
     }
 
     public function DeleteAccount(Request $request)
@@ -282,6 +300,7 @@ class UserController extends Controller
             $users->each->makeHidden('login_otp_enabled');
         }
 
+        if ($this->isAdminOrSuper($authUser)) $users->each->makeVisible('birth_date');
         $data = $users->toArray();
 
         $response = [

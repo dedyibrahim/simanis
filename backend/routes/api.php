@@ -36,6 +36,8 @@ Route::middleware('auth:sanctum')->get('/auth/user', function (Request $request)
     return $request->user();
 });
 
+Route::get('/public/birthdays', [\App\Http\Controllers\BirthdayController::class, 'show']);
+Route::get('/public/birthdays/photo/{token}', [\App\Http\Controllers\BirthdayController::class, 'photo'])->where('token', '[a-f0-9]{64}');
 Route::get('/public/login-appearance', [\App\Http\Controllers\LoginAppearanceController::class, 'show']);
 Route::get('/public/login-appearance/photo/{hash}', [\App\Http\Controllers\LoginAppearanceController::class, 'photo'])->where('hash', '[a-f0-9]{64}');
 Route::post('/auth/login-appearance', [\App\Http\Controllers\LoginAppearanceController::class, 'update'])->middleware(['auth:sanctum', 'throttle:20,1']);
@@ -151,6 +153,7 @@ Route::get('/CetakLabelBantek', [Report::class, 'CetakLabelBantek']);
 Route::get('/CetakTandaTerima', [Report::class, 'CetakTandaTerima']);
 
 Route::group(['prefix' => 'auth/user', 'middleware' => 'auth:sanctum'], function () {
+    Route::post('/UpdateBirthDate', [UserController::class, 'UpdateBirthDate']);
     Route::post('/SaveAccount', [UserController::class, 'SaveAccount']);
     Route::post('/DeleteAccount', [UserController::class, 'DeleteAccount']);
     Route::get('/DataUser', [UserController::class, 'DataUser']);
