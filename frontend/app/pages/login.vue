@@ -1,14 +1,8 @@
 <template>
-  <div class="relative flex min-h-screen overflow-hidden">
-    <div class="absolute inset-0 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      <div class="absolute left-20 top-20 h-32 w-32 animate-pulse rounded-full bg-blue-200/30 blur-2xl"></div>
-      <div class="delay-1000 absolute bottom-32 right-32 h-48 w-48 animate-pulse rounded-full bg-indigo-200/20 blur-3xl"></div>
-      <div class="delay-2000 absolute left-1/3 top-1/2 h-24 w-24 animate-pulse rounded-full bg-blue-200/25 blur-xl"></div>
-    </div>
-
-    <div class="relative z-10 flex flex-1 items-center justify-center px-4 sm:px-6 lg:px-20 xl:px-24">
+  <div class="login-layout">
+    <div class="login-form-area">
       <div class="mx-auto w-full max-w-md">
-        <div class="relative overflow-hidden rounded-3xl border border-white/20 bg-white/70 p-8 shadow-2xl backdrop-blur-xl">
+        <div class="relative overflow-hidden rounded-3xl border border-white/20 bg-white p-7 shadow-xl shadow-slate-200/40 sm:p-9">
           <div class="absolute right-0 top-0 h-32 w-32 rounded-full bg-gradient-to-br from-blue-400/10 to-indigo-400/10 blur-2xl"></div>
           <div class="absolute bottom-0 left-0 h-24 w-24 rounded-full bg-gradient-to-tr from-blue-400/10 to-indigo-400/10 blur-xl"></div>
 
@@ -17,12 +11,13 @@
               <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-blue-400 to-indigo-600 opacity-50 blur-lg animate-pulse"></div>
               <ClipboardDocumentCheckIcon class="relative z-10 h-12 w-12 text-white" />
             </div>
-            <h1 class="mb-2 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-4xl font-bold text-transparent">
+            <h1 class="mb-2 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
               SIMANIS
             </h1>
-            <p class="font-medium text-slate-600">Sistem Informasi Administrasi Kantor Notaris</p>
+            <p class="font-medium text-slate-600">Sistem Informasi Administrasi Kantor Notaris &amp; PPAT</p>
           </div>
 
+          <p v-if="previewMode" class="relative z-10 mb-4 rounded-xl bg-amber-50 p-3 text-center text-xs text-amber-800">Preview tampilan login ? <NuxtLink to="/settings-tampilan-login" class="font-semibold underline">Kembali ke pengaturan</NuxtLink></p>
           <NuxtLink
             to="/jadwal-publik"
             class="relative z-10 mb-6 flex items-center justify-center gap-2 rounded-2xl border border-blue-200/70 bg-blue-50/80 px-4 py-3 text-sm font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
@@ -31,7 +26,7 @@
             Lihat Jadwal Notaris Publik
           </NuxtLink>
 
-          <form class="space-y-6" @submit.prevent="handleLogin">
+          <form @submit.prevent="handleLogin"><fieldset :disabled="previewMode" class="space-y-6">
             <div v-if="!otpStep" class="space-y-2">
               <label for="email" class="block text-sm font-semibold text-slate-700"> Email </label>
               <div class="group relative">
@@ -72,6 +67,7 @@
                 <button
                   type="button"
                   class="absolute right-4 top-1/2 -translate-y-1/2 transform text-slate-400 transition-colors hover:text-slate-600"
+                  :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
                   @click="showPassword = !showPassword"
                 >
                   <svg v-if="!showPassword" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,7 +88,7 @@
                   type="checkbox"
                   class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
-                <span class="ml-2 font-medium text-slate-700">Remember me</span>
+                <span class="ml-2 font-medium text-slate-700">Ingat saya</span>
               </label>
               <span class="font-semibold text-blue-600">SIMANIS</span>
             </div>
@@ -144,86 +140,23 @@
                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m0 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                   </svg>
-                  <span>{{ otpStep ? 'Verifikasi OTP' : 'Sign In' }}</span>
+                  <span>{{ otpStep ? 'Verifikasi OTP' : 'Masuk ke SIMANIS' }}</span>
                 </div>
                 <div v-else class="flex items-center justify-center space-x-3">
                   <svg class="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                   </svg>
-                  <span>{{ otpStep ? 'Memverifikasi...' : 'Signing in...' }}</span>
+                  <span>{{ otpStep ? 'Memverifikasi...' : 'Memproses...' }}</span>
                 </div>
               </div>
             </button>
-          </form>
+          </fieldset></form>
         </div>
       </div>
     </div>
 
-    <div class="relative hidden w-0 flex-1 overflow-hidden lg:block">
-      <div class="absolute inset-0 bg-[url('/images/login-simanis-bg.jpeg')] bg-cover bg-center"></div>
-      <div class="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-900/65 to-amber-900/50"></div>
-      <div class="absolute inset-0">
-        <div class="absolute right-1/4 top-1/4 h-40 w-40 animate-pulse rounded-full bg-white/10 blur-xl"></div>
-        <div class="delay-1000 absolute bottom-1/3 left-1/3 h-32 w-32 animate-pulse rounded-full bg-amber-300/20 blur-2xl"></div>
-        <div class="delay-2000 absolute left-1/4 top-1/2 h-24 w-24 animate-pulse rounded-full bg-sky-200/20 blur-xl"></div>
-      </div>
-
-      <div class="absolute inset-0 z-10 flex items-center justify-center p-12">
-        <div class="max-w-lg text-center">
-          <div class="mb-10">
-            <div class="relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl border border-white/20 bg-white/10 shadow-2xl backdrop-blur-xl">
-              <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-blue-400/20 to-indigo-400/20 blur-xl animate-pulse"></div>
-              <ClipboardDocumentCheckIcon class="relative z-10 h-12 w-12 text-white" />
-            </div>
-          </div>
-
-          <h1 class="mb-4 text-5xl font-bold tracking-tight text-white">SIMANIS</h1>
-          <h2 class="mb-8 text-2xl font-light text-blue-100">Sistem Informasi Administrasi Kantor Notaris</h2>
-          <p class="mb-12 text-lg leading-relaxed text-white/80">
-            Sistem evaluasi untuk pengelolaan dokumen dan proses bisnis notaris secara modern.
-          </p>
-
-          <div class="space-y-6">
-            <div class="group flex items-center text-white/70">
-              <div class="mr-4 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 backdrop-blur-sm transition-all group-hover:bg-white/20">
-                <svg class="h-5 w-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </div>
-              <div class="text-left">
-                <p class="font-semibold text-white">Modern Dashboard</p>
-                <p class="text-sm text-white/60">Interface responsif untuk tim operasional</p>
-              </div>
-            </div>
-
-            <div class="group flex items-center text-white/70">
-              <div class="mr-4 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 backdrop-blur-sm transition-all group-hover:bg-white/20">
-                <svg class="h-5 w-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V9m0 10a2 2 0 002 2h2a2 2 0 002-2V9m-6 10a2 2 0 01-2-2v-4a2 2 0 012-2h2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v6"></path>
-                </svg>
-              </div>
-              <div class="text-left">
-                <p class="font-semibold text-white">Advanced Analytics</p>
-                <p class="text-sm text-white/60">Ringkasan data pekerjaan real-time</p>
-              </div>
-            </div>
-
-            <div class="group flex items-center text-white/70">
-              <div class="mr-4 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 backdrop-blur-sm transition-all group-hover:bg-white/20">
-                <svg class="h-5 w-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"></path>
-                </svg>
-              </div>
-              <div class="text-left">
-                <p class="font-semibold text-white">Comprehensive Tools</p>
-                <p class="text-sm text-white/60">Semua modul inti dalam satu workspace</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="login-visual"><LoginHero :appearance="appearance" :photo-url="photoUrl" /></div>
   </div>
 </template>
 
@@ -249,9 +182,13 @@ type LoginResponse = {
   }
 }
 
+const { appearance, photoUrl, load: loadAppearance } = useLoginAppearance()
+onMounted(() => { void loadAppearance().catch(() => { /* Keep default branding if the API is unavailable. */ }) })
+
 const business = useLegacyBusiness()
-const { setSession } = useSession()
+const { setSession, user, isAuthenticated } = useSession()
 const route = useRoute()
+const previewMode = computed(() => isAuthenticated.value && route.query.preview === '1' && ['admin', 'super admin', 'superadmin'].includes(String(user.value?.level_user || '').trim().toLowerCase()))
 
 const pending = ref(false)
 const errorMessage = ref('')
@@ -293,7 +230,7 @@ const redirectTarget = computed(() => {
 })
 
 const handleLogin = async () => {
-  if (pending.value) {
+  if (previewMode.value || pending.value) {
     return
   }
 
@@ -360,3 +297,11 @@ onBeforeUnmount(() => {
   if (resendTimer) clearInterval(resendTimer)
 })
 </script>
+
+<style scoped>
+.login-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:24px;min-height:100vh;max-width:1680px;margin:auto;padding:24px;background:#f3f5f8;align-items:stretch}
+.login-form-area{display:flex;align-items:center;justify-content:center;padding:36px 24px;min-width:0}
+.login-visual{min-width:0}
+@media(max-width:1023px){.login-layout{grid-template-columns:minmax(0,1fr);padding:16px;gap:0}.login-visual{grid-row:1}.login-form-area{padding:24px 0 8px}.login-form-area>div{max-width:480px}}
+@media(max-width:420px){.login-layout{padding:10px}.login-form-area{padding-top:16px}}
+</style>

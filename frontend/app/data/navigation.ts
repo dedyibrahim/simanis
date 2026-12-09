@@ -87,6 +87,7 @@ export const navigationSections: NavigationSection[] = [
     items: [
       { title: 'Data Layanan', path: '/data_layanan', icon: 'folder', hint: 'Master layanan kantor', adminOnly: true },
       { title: 'Data Dokumen', path: '/data_dokumen', icon: 'folder', hint: 'Master dokumen standar', adminOnly: true },
+      { title: 'Tampilan Login', path: '/settings-tampilan-login', icon: 'settings', hint: 'Foto kantor dan teks halaman masuk', adminOnly: true },
       { title: 'Pengaturan Laporan', path: '/pages/report-settings', icon: 'settings', hint: 'Header, invoice, dan backup SQL', adminOnly: true },
       { title: 'Google Calendar', path: '/settings-google-calendar', icon: 'calendar', hint: 'Sinkron jadwal SIMANIS ke Google Calendar', adminOnly: true },
       { title: 'Status Sinkronisasi', path: '/settings-sinkronisasi', icon: 'settings', hint: 'Kesehatan server, database, dan arsip', adminOnly: true },

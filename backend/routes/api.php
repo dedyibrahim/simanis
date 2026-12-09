@@ -36,6 +36,10 @@ Route::middleware('auth:sanctum')->get('/auth/user', function (Request $request)
     return $request->user();
 });
 
+Route::get('/public/login-appearance', [\App\Http\Controllers\LoginAppearanceController::class, 'show']);
+Route::get('/public/login-appearance/photo/{hash}', [\App\Http\Controllers\LoginAppearanceController::class, 'photo'])->where('hash', '[a-f0-9]{64}');
+Route::post('/auth/login-appearance', [\App\Http\Controllers\LoginAppearanceController::class, 'update'])->middleware(['auth:sanctum', 'throttle:20,1']);
+
 Route::prefix('auth')->group(function () {
     // Email/Password Login
     Route::post('/login', [Login::class, 'SignIn']);

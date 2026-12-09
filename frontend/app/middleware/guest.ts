@@ -1,7 +1,8 @@
-export default defineNuxtRouteMiddleware(() => {
-  const { isAuthenticated } = useSession()
-
+export default defineNuxtRouteMiddleware((to) => {
+  const { isAuthenticated, user } = useSession()
   if (isAuthenticated.value) {
-    return navigateTo('/dashboard')
+    const role = String(user.value?.level_user || '').trim().toLowerCase()
+    const preview = to.path === '/login' && to.query.preview === '1' && ['admin', 'super admin', 'superadmin'].includes(role)
+    if (!preview) return navigateTo('/dashboard')
   }
 })
