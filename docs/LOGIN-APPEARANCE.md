@@ -56,3 +56,8 @@ Kalender internal SIMANIS menampilkan ulang tahun tahunan seluruh karyawan aktif
 Scheduler menjalankan `birthdays:send-greetings` setiap lima menit antara 07.00 dan 10.59 WIB. Ucapan pertama dikirim mulai 07.00, dengan kesempatan mengejar jika server sempat mati pada pagi itu. Hanya MySQL primary writable yang mengirim. Penerima adalah karyawan aktif yang berulang tahun hari itu dan memiliki nomor WA. Tidak ada pengiriman ke grup/admin lain.
 
 Tabel `birthday_greetings` memiliki kunci unik user/tahun. Pengiriman diklaim sebelum menghubungi gateway, sehingga proses bersamaan/failover tidak mengulang pesan. Status `sent`, `failed`, atau `processing` dapat diperiksa petugas. Kegagalan/timeout tidak diulang otomatis karena gateway mungkin sudah menerima pesan; periksa riwayat WhatsApp sebelum penanganan manual. Pemeriksaan aman: `php artisan birthdays:send-greetings --dry-run` (tidak mengirim dan tidak mencatat klaim).
+
+
+## Latar login layar penuh
+
+Foto kantor menjadi latar utama seluruh layar, dengan form login di atasnya. Foto tampil satu per satu setiap 8 detik agar foto landscape tidak dipotong menjadi panel vertikal. Tombol penanda foto memungkinkan pilihan manual. Pergantian otomatis berhenti saat tab tidak aktif atau pengguna memilih reduced motion. Foto tunggal menjadi latar tetap; urutan, fokus, unggahan lama, dan banner ulang tahun tetap digunakan. Pada ponsel, banner muncul di atas form dengan latar foto memenuhi layar.

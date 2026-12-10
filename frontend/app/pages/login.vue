@@ -2,7 +2,7 @@
   <div class="login-layout">
     <div class="login-form-area">
       <div class="mx-auto w-full max-w-md">
-        <div class="relative overflow-hidden rounded-3xl border border-white/20 bg-white p-7 shadow-xl shadow-slate-200/40 sm:p-9">
+        <div class="login-form-card relative overflow-hidden rounded-3xl border border-white/60 bg-white/95 p-7 shadow-2xl shadow-slate-950/20 backdrop-blur-xl sm:p-9">
           <div class="absolute right-0 top-0 h-32 w-32 rounded-full bg-gradient-to-br from-blue-400/10 to-indigo-400/10 blur-2xl"></div>
           <div class="absolute bottom-0 left-0 h-24 w-24 rounded-full bg-gradient-to-tr from-blue-400/10 to-indigo-400/10 blur-xl"></div>
 
@@ -156,7 +156,7 @@
       </div>
     </div>
 
-    <div class="login-visual"><LoginHero :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
+    <div class="login-visual"><LoginHero fullscreen :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
   </div>
 </template>
 
@@ -299,9 +299,22 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.login-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:24px;min-height:100vh;max-width:1680px;margin:auto;padding:24px;background:#f3f5f8;align-items:stretch}
-.login-form-area{display:flex;align-items:center;justify-content:center;padding:36px 24px;min-width:0}
-.login-visual{min-width:0}
-@media(max-width:1023px){.login-layout{grid-template-columns:minmax(0,1fr);padding:16px;gap:0}.login-visual{grid-row:1}.login-form-area{padding:24px 0 8px}.login-form-area>div{max-width:480px}}
-@media(max-width:420px){.login-layout{padding:10px}.login-form-area{padding-top:16px}}
+.login-layout{position:relative;isolation:isolate;min-height:100svh;width:100%;background:#132c3d;padding:48px clamp(24px,5vw,88px);display:flex;align-items:center;gap:clamp(48px,6vw,100px);overflow:hidden}
+.login-form-area{position:relative;z-index:2;width:420px;flex-shrink:0;min-width:0}
+.login-visual{position:static;flex:1;min-width:0}
+.login-visual :deep(.login-hero){position:static;isolation:auto;overflow:visible;min-height:0;height:auto;border-radius:0;background:transparent}
+.login-visual :deep(.login-photo-collage),.login-visual :deep(.login-hero-shade){position:absolute;inset:0;z-index:-1}
+.login-visual :deep(.login-hero-shade){background:linear-gradient(90deg,#08182588 0%,#08182520 45%,#08182580 100%),linear-gradient(0deg,#081825c9 0%,#08182522 65%)}
+.login-visual :deep(.login-hero-content){padding:0;min-height:680px;height:auto;justify-content:flex-end}
+.login-visual :deep(.login-hero-brand){margin-bottom:auto}
+.login-visual :deep(.login-hero-story){padding-top:36px;max-width:720px}
+.login-visual :deep(.login-hero-story h2){font-size:clamp(34px,3.4vw,54px);line-height:1.12}
+.login-visual :deep(.login-hero-description){max-width:560px;font-size:14px}
+.login-visual :deep(.login-hero-features){grid-template-columns:repeat(3,minmax(0,1fr))}
+.login-visual :deep(.login-hero-feature){flex-direction:row;align-items:center}
+.login-visual :deep(.login-hero-birthday){margin-top:20px;padding:20px}
+.login-visual :deep(.birthday-people){max-height:140px}
+@media(max-width:1100px){.login-layout{padding:36px 28px}.login-form-area{width:390px}.login-visual :deep(.login-hero-content){padding:0;min-height:680px}.login-visual :deep(.login-hero-features){display:none}.login-visual :deep(.login-hero-story h2){font-size:36px}.login-visual :deep(.login-hero-story){display:block}.login-visual :deep(.login-hero-description){display:block}.login-visual :deep(.login-hero-bottom){display:block}}
+@media(max-width:767px){.login-layout{display:flex;flex-direction:column;gap:0;padding:28px 18px;overflow:visible}.login-form-area{width:100%;max-width:420px;order:2}.login-visual{position:static;display:contents}.login-visual :deep(.login-hero){position:static;min-height:0;height:auto;overflow:visible;width:100%;max-width:420px;margin-bottom:24px}.login-visual :deep(.login-photo-collage),.login-visual :deep(.login-hero-shade){position:fixed;inset:0;z-index:-1}.login-visual :deep(.login-hero-shade){background:linear-gradient(180deg,#08182560,#081825ac)}.login-visual :deep(.login-hero-content){padding:0;height:auto;min-height:0}.login-visual :deep(.login-hero-brand){margin-bottom:0}.login-visual :deep(.login-hero-story),.login-visual :deep(.login-hero-bottom){display:none}.login-visual :deep(.login-photo-controls){margin-top:12px}.login-visual :deep(.login-hero-birthday){margin-top:20px;padding:18px}.login-visual :deep(.birthday-people){max-height:180px}}
+@media(max-width:380px){.login-layout{padding:20px 12px}.login-form-card{padding:24px 20px}}
 </style>

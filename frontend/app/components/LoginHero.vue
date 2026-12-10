@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { DocumentTextIcon, CalendarDaysIcon, ArchiveBoxIcon, BuildingOffice2Icon } from '@heroicons/vue/24/outline'
 import type { LoginAppearance, LoginCollageImage } from '~/composables/useLoginAppearance'
-const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[] }>()
+const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[]; fullscreen?: boolean }>()
 const gallery = computed(() => props.photos?.length ? props.photos : [{ id: 'default', url: props.photoUrl, position: props.appearance.position }])
 const failed = ref<string[]>([])
+const activePhoto = ref(0)
+let photoTimer: ReturnType<typeof setInterval> | undefined
+const nextPhoto = () => { activePhoto.value = (activePhoto.value + 1) % gallery.value.length }
+onMounted(() => { photoTimer = setInterval(() => { if (props.fullscreen && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) nextPhoto() }, 8000) })
+onBeforeUnmount(() => { if (photoTimer) clearInterval(photoTimer) })
+watch(() => gallery.value.map(photo => photo.id).join('|'), () => { activePhoto.value = 0 })
 watch(() => gallery.value.map(photo => photo.url).join('|'), () => { failed.value = [] })
 const { people: birthdays, birthdayDate } = useLoginBirthdays()
 const features = [
@@ -13,15 +19,16 @@ const features = [
 ]
 </script>
 <template>
-  <section class="login-hero" :class="{ 'login-hero--birthday': birthdays.length > 0 }" aria-label="SIMANIS untuk kantor Notaris dan PPAT">
+  <section class="login-hero" :class="{ 'login-hero--birthday': birthdays.length > 0, 'login-hero--fullscreen': fullscreen }" aria-label="SIMANIS untuk kantor Notaris dan PPAT">
     <div class="login-photo-collage" :class="`login-photo-collage--${gallery.length}`" aria-label="Kolase foto kantor">
-      <div v-for="(photo, index) in gallery" :key="photo.id" class="login-photo-tile"><img :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></div>
+      <div v-for="(photo, index) in gallery" :key="photo.id" class="login-photo-tile" :class="{ 'login-photo-tile--active': index === activePhoto }" :aria-hidden="fullscreen && index !== activePhoto ? true : undefined"><img :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></div>
     </div>
     <div class="login-hero-shade"></div>
     <div class="login-hero-content">
       <div class="login-hero-brand"><span class="login-hero-brand-icon"><BuildingOffice2Icon class="h-5 w-5" /></span><span>NOTARIS &amp; PPAT<span class="login-hero-brand-caption">Ruang kerja bersama</span></span><span class="login-hero-tag">SIMANIS</span></div>
       <LoginBirthdayBanner v-if="birthdays.length" :key="birthdayDate + birthdays.map(person => person.name).join('|')" class="login-hero-birthday" :people="birthdays" :date="birthdayDate" />
       <div class="login-hero-story"><p class="login-hero-kicker"><span></span>TERTIB DALAM SETIAP LANGKAH</p><h2>{{ appearance.heading }}</h2><p class="login-hero-description">{{ appearance.description }}</p></div>
+      <div v-if="fullscreen && gallery.length > 1" class="login-photo-controls" aria-label="Pilih foto latar"><button v-for="(photo, index) in gallery" :key="photo.id" type="button" :aria-label="`Tampilkan foto ${index + 1}`" :aria-pressed="activePhoto === index" @click="activePhoto = index"><span></span></button></div>
       <div class="login-hero-bottom"><div class="login-hero-features"><div v-for="feature in features" :key="feature.title" class="login-hero-feature"><span class="login-hero-feature-icon"><component :is="feature.icon" class="h-5 w-5" /></span><div><h3>{{ feature.title }}</h3><p>{{ feature.detail }}</p></div></div></div><p class="login-hero-caption">{{ appearance.caption }}</p></div>
     </div>
   </section>
@@ -47,6 +54,15 @@ const features = [
 @media(min-width:1280px){.login-hero-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.login-hero-feature{align-items:flex-start;flex-direction:column;gap:10px}}
 @media(max-width:1023px){.login-hero{min-height:290px;border-radius:24px}.login-hero-content{padding:24px}.login-hero-story{padding-top:40px}.login-hero-story h2{font-size:36px}.login-hero-description,.login-hero-bottom,.login-hero-kicker{display:none}.login-hero-brand{font-size:10px}.login-hero-brand-icon{width:34px;height:34px}.login-hero-shade{background:linear-gradient(180deg,#08182533,#081825aa)}.login-hero-story{margin-top:auto}.login-hero-story h2{max-width:450px}}
 @media(prefers-reduced-motion:no-preference){.login-hero-photo{animation:photo-in .8s ease-out}.login-hero-story{animation:story-in .6s ease-out}@keyframes photo-in{from{transform:scale(1.025)}to{transform:scale(1)}}@keyframes story-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
+.login-hero--fullscreen .login-photo-collage{display:block;background:#132c3d}
+.login-hero--fullscreen .login-photo-tile{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;pointer-events:none}
+.login-hero--fullscreen .login-photo-tile--active{opacity:1}
+.login-photo-controls{display:flex;gap:4px;margin-top:22px}
+.login-photo-controls button{display:flex;align-items:center;justify-content:center;width:40px;height:32px;border-radius:8px}
+.login-photo-controls button span{width:24px;height:3px;border-radius:3px;background:#ffffff60;transition:background .2s}
+.login-photo-controls button[aria-pressed="true"] span{background:#fff}
+.login-photo-controls button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.login-hero--fullscreen .login-photo-tile{transition:none}}
 </style>
 <style scoped>
 .login-photo-collage{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;background:#0b2633}
