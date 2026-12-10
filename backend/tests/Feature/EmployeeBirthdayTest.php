@@ -103,4 +103,45 @@ class EmployeeBirthdayTest extends TestCase
         $this->assertNotEmpty($login['access_token']);
     }
 
+    public function test_calendar_is_authenticated_and_hides_birth_year(): void
+    {
+        $owner = $this->employee('calendar');
+        $this->getJson('/api/calendar-birthdays')->assertUnauthorized();
+        $response = $this->actingAs($owner)->getJson('/api/calendar-birthdays')->assertOk()
+            ->assertJsonPath('data.0.month', 12)->assertJsonPath('data.0.day', 9);
+        $this->assertSame(['id', 'name', 'month', 'day'], array_keys($response->json('data.0')));
+        $this->assertStringNotContainsString('1990', $response->getContent());
+    }
+    public function test_morning_greetings_are_deduplicated_and_dry_run_never_sends(): void
+    {
+        require_once database_path('migrations/2026_12_10_070000_create_birthday_greetings_table.php'); (new \CreateBirthdayGreetingsTable())->up();
+        $owner = $this->employee('greeting'); $this->employee('tomorrow', 'Admin', '1991-12-10');
+        $inactive = $this->employee('inactive'); DB::table('users')->where('id', $inactive->id)->update(['status' => 'nonaktif']);
+        $client = \Mockery::mock(\App\Services\Waha\WahaClient::class);
+        $client->shouldReceive('sendMessage')->once()->with($owner->phone, \Mockery::on(fn($message) => str_contains($message, $owner->nama_lengkap)),
+            ['source' => 'employee.birthday', 'recipient_user_id' => $owner->id])->andReturn(['success' => true]);
+        $this->app->instance(\App\Services\Waha\WahaClient::class, $client);
+        Carbon::setTestNow(Carbon::parse('2026-12-09 06:59:00', 'Asia/Jakarta'));
+        $this->artisan('birthdays:send-greetings')->assertExitCode(0);
+        Carbon::setTestNow(Carbon::parse('2026-12-09 07:00:00', 'Asia/Jakarta'));
+        $this->artisan('birthdays:send-greetings', ['--dry-run' => true])->assertExitCode(0);
+        $this->assertSame(0, DB::table('birthday_greetings')->count());
+        $this->artisan('birthdays:send-greetings')->assertExitCode(0);
+        Carbon::setTestNow(Carbon::parse('2026-12-09 07:05:00', 'Asia/Jakarta'));
+        $this->artisan('birthdays:send-greetings')->assertExitCode(0);
+        $this->assertSame('sent', DB::table('birthday_greetings')->value('status'));
+        $this->assertSame(1, DB::table('birthday_greetings')->count());
+    }
+    public function test_uncertain_delivery_is_not_sent_twice(): void
+    {
+        require_once database_path('migrations/2026_12_10_070000_create_birthday_greetings_table.php'); (new \CreateBirthdayGreetingsTable())->up();
+        $this->employee('failed'); Carbon::setTestNow(Carbon::parse('2026-12-09 08:00:00', 'Asia/Jakarta'));
+        $client = \Mockery::mock(\App\Services\Waha\WahaClient::class);
+        $client->shouldReceive('sendMessage')->once()->andThrow(new \RuntimeException('Timeout'));
+        $this->app->instance(\App\Services\Waha\WahaClient::class, $client);
+        $this->artisan('birthdays:send-greetings')->assertExitCode(1);
+        $this->artisan('birthdays:send-greetings')->assertExitCode(0);
+        $this->assertSame('failed', DB::table('birthday_greetings')->value('status'));
+    }
+
 }

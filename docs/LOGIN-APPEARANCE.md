@@ -48,3 +48,11 @@ Endpoint:
 Backup database serta aplikasi sebelum migrasi. Pada HA, jalankan migrasi pada primary saja dan pastikan schema direplikasi sebelum rilis standby. Rollback aplikasi dapat mempertahankan schema tambahan. Jangan menghapus tabel foto/tanggal lahir setelah ada pengisian tanpa backup.
 
 Validasi meliputi migrasi foto lama, multi-upload/urutan/penghapusan/rollback, pembatasan role, kerahasiaan payload tanggal lahir, pergantian hari Jakarta, 29 Februari, token foto harian, serta regresi manajemen arsip/nomor/tanggal. Uji browser memakai data tiruan, mencakup desktop/mobile, beberapa ulang tahun, konfeti/reduced motion, input tanggal admin, dan kedaluwarsa otomatis.
+
+## Kalender dan ucapan WhatsApp ulang tahun
+
+Kalender internal SIMANIS menampilkan ulang tahun tahunan seluruh karyawan aktif dari Data User, tanpa usia/tahun lahir. Penanda berwarna merah muda dan tidak dapat diedit/dihapus sebagai agenda biasa; perbarui tanggal lahir di Data User. Kelahiran 29 Februari hanya muncul pada tahun kabisat. Kalender publik tidak memuat daftar ulang tahun.
+
+Scheduler menjalankan `birthdays:send-greetings` setiap lima menit antara 07.00 dan 10.59 WIB. Ucapan pertama dikirim mulai 07.00, dengan kesempatan mengejar jika server sempat mati pada pagi itu. Hanya MySQL primary writable yang mengirim. Penerima adalah karyawan aktif yang berulang tahun hari itu dan memiliki nomor WA. Tidak ada pengiriman ke grup/admin lain.
+
+Tabel `birthday_greetings` memiliki kunci unik user/tahun. Pengiriman diklaim sebelum menghubungi gateway, sehingga proses bersamaan/failover tidak mengulang pesan. Status `sent`, `failed`, atau `processing` dapat diperiksa petugas. Kegagalan/timeout tidak diulang otomatis karena gateway mungkin sudah menerima pesan; periksa riwayat WhatsApp sebelum penanganan manual. Pemeriksaan aman: `php artisan birthdays:send-greetings --dry-run` (tidak mengirim dan tidak mencatat klaim).

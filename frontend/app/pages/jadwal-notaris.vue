@@ -40,7 +40,7 @@ type CalendarEvent = {
   end: Date
   users: UserOption[]
   creator: UserOption | null
-  source: 'events' | 'legacy'
+  source: 'events' | 'legacy' | 'birthday'
   color: string
 }
 
@@ -93,6 +93,7 @@ const errorMessage = ref('')
 const sourceMode = ref<'events' | 'legacy'>('events')
 const events = ref<CalendarEvent[]>([])
 const allUsers = ref<UserOption[]>([])
+const birthdays = ref<Array<{ id: string; name: string; month: number; day: number }>>([])
 
 const cursorDate = ref(new Date())
 const selectedDateKey = ref('')
@@ -299,7 +300,18 @@ const currentPeriodLabel = computed(() => {
 const eventsByDate = computed(() => {
   const map = new Map<string, CalendarEvent[]>()
 
-  events.value.forEach((event) => {
+  const birthdayEvents: CalendarEvent[] = []
+  for (const year of [cursorDate.value.getFullYear() - 1, cursorDate.value.getFullYear(), cursorDate.value.getFullYear() + 1]) {
+    for (const person of birthdays.value) {
+      const start = new Date(year, person.month - 1, person.day)
+      if (start.getMonth() !== person.month - 1) continue
+      birthdayEvents.push({ id: `${person.id}-${year}`, title: `🎂 Ulang tahun ${person.name}`, start,
+        end: new Date(year, person.month - 1, person.day + 1), location: 'Ulang tahun karyawan',
+        description: 'Selamat ulang tahun! Semoga sehat, bahagia, dan sukses selalu. Dari keluarga SIMANIS. Tanggal mengikuti Data User.',
+        users: [], creator: null, source: 'birthday', color: '#be5683' })
+    }
+  }
+  ;[...events.value, ...birthdayEvents].forEach((event) => {
     const startAt = new Date(event.start)
     let endAt = new Date(event.end)
 
@@ -605,7 +617,15 @@ const loadUsers = async () => {
   }
 }
 
+const loadBirthdays = async () => {
+  try {
+    const response = await business.events.birthdays() as ApiEnvelope<Array<{ id: string; name: string; month: number; day: number }>>
+    birthdays.value = toList(response)
+  } catch { birthdays.value = [] }
+}
+
 const loadEvents = async () => {
+  void loadBirthdays()
   loading.value = true
   clearNotice()
 
@@ -1084,7 +1104,7 @@ onMounted(() => {
                   :style="eventColorStyle(event)"
                   @click.stop="openDetailDialog(event)"
                 >
-                  {{ formatTime(event.start) }} {{ event.title }}
+                  {{ event.source === 'birthday' ? 'Sehari penuh' : formatTime(event.start) }} {{ event.title }}
                 </button>
 
                 <p v-if="cell.events.length > 2" class="truncate text-[11px] font-semibold" :class="isDark ? 'text-slate-400' : 'text-slate-500'">
@@ -1144,7 +1164,7 @@ onMounted(() => {
                     :style="eventColorStyle(event)"
                     @click="openDetailDialog(event)"
                   >
-                    {{ formatTime(event.start) }} {{ event.title }}
+                    {{ event.source === 'birthday' ? 'Sehari penuh' : formatTime(event.start) }} {{ event.title }}
                   </button>
                 </div>
               </article>
@@ -1191,7 +1211,7 @@ onMounted(() => {
                   :style="eventColorStyle(event)"
                   @click="openDetailDialog(event)"
                 >
-                  {{ formatTime(event.start) }} {{ event.title }}
+                  {{ event.source === 'birthday' ? 'Sehari penuh' : formatTime(event.start) }} {{ event.title }}
                 </button>
               </div>
             </article>
@@ -1222,7 +1242,7 @@ onMounted(() => {
           >
             <p class="text-sm font-semibold" :class="isDark ? 'text-slate-100' : 'text-slate-900'">{{ event.title }}</p>
             <p class="mt-1 text-xs" :class="isDark ? 'text-slate-400' : 'text-slate-500'">
-              {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
+              {{ event.source === 'birthday' ? 'Sehari penuh' : `${formatTime(event.start)} - ${formatTime(event.end)}` }}
             </p>
             <p class="mt-2 text-xs" :class="isDark ? 'text-slate-300' : 'text-slate-600'">{{ event.location || 'Lokasi belum ditentukan' }}</p>
           </button>
@@ -1505,7 +1525,7 @@ onMounted(() => {
           <div class="mt-4 space-y-3 text-sm text-slate-700">
             <p class="flex items-start gap-2">
               <ClockIcon class="mt-0.5 h-4 w-4 text-slate-500" />
-              <span>{{ formatDateTime(selectedEvent.start) }} - {{ formatDateTime(selectedEvent.end) }}</span>
+              <span v-if="selectedEvent.source === 'birthday'">{{ selectedEvent.start.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }} · Sehari penuh</span><span v-else>{{ formatDateTime(selectedEvent.start) }} - {{ formatDateTime(selectedEvent.end) }}</span>
             </p>
 
             <p class="flex items-start gap-2">
@@ -1536,7 +1556,7 @@ onMounted(() => {
 
           <div class="mt-5 border-t border-slate-100 pt-3">
             <p class="mb-3 text-xs text-slate-500">
-              Sumber: {{ selectedEvent.source === 'events' ? 'Events API' : 'Legacy API' }}
+              Sumber: {{ selectedEvent.source === 'birthday' ? 'Ulang tahun karyawan · otomatis setiap tahun' : selectedEvent.source === 'events' ? 'Events API' : 'Legacy API' }}
             </p>
 
             <div v-if="selectedEvent.source === 'events'" class="grid grid-cols-1 gap-2 sm:grid-cols-3">

@@ -32,6 +32,16 @@ class BirthdayController extends Controller
         return in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) ? $path : null;
     }
 
+    public function calendar()
+    {
+        $people = DB::table('users')->whereNotNull('birth_date')
+            ->whereRaw("LOWER(TRIM(COALESCE(status, 'aktif'))) NOT IN ('nonaktif', 'non aktif', 'inactive', 'disabled', '0')")
+            ->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'birth_date'])
+            ->map(fn($user) => ['id' => 'birthday-'.$user->id, 'name' => $user->nama_lengkap,
+                'month' => (int) substr($user->birth_date, 5, 2), 'day' => (int) substr($user->birth_date, 8, 2)]);
+        return response()->json(['data' => $people])->header('Cache-Control', 'no-store');
+    }
+
     public function show()
     {
         $today = $this->today();

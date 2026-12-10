@@ -380,6 +380,7 @@ export function useLegacyBusinessService() {
 
   const events = {
     getScheduleParticipants: () => get('/schedule-participants'),
+    birthdays: () => get('/calendar-birthdays'),
     list: () => get('/events'),
     show: (id: string | number) => get(`/events/${id}`),
     create: (payload: BodyPayload) => post('/events', payload),

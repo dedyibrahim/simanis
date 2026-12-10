@@ -105,6 +105,7 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::post('/auth/whatsapp-broadcast/send', [WhatsAppBroadcastController::class, 'send'])->middleware('throttle:60,1');
 
     // Grup untuk semua yang berhubungan dengan Event
+    Route::get('/calendar-birthdays', [\App\Http\Controllers\BirthdayController::class, 'calendar']);
     Route::prefix('events')->group(function () {
         Route::get('/', [EventController::class, 'index']);
         Route::post('/', [EventController::class, 'store']);

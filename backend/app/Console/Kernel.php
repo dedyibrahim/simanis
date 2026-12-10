@@ -15,6 +15,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('birthdays:send-greetings')->everyFiveMinutes()->timezone('Asia/Jakarta')->between('07:00', '10:59')->withoutOverlapping();
+
         $schedule->command('events:send-reminders')
             ->everyMinute()
             ->withoutOverlapping();
