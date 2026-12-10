@@ -69,3 +69,5 @@ Kartu login menggunakan putih 50% dengan blur ringan 3px agar kolase terlihat je
 ## Mode foto saat tidak aktif
 
 Login dan kalender publik memudarkan isi halaman setelah 10 detik tanpa aktivitas. Kolase tetap berganti otomatis. Gerakan mouse, sentuhan, scroll, keyboard, atau fokus kembali ke tab langsung menampilkan UI. Form yang sedang difokuskan, proses login/OTP, pesan gagal login, dialog scan, menu tema, dan keyboard virtual mencegah mode foto. Nilai isian dan data agenda tetap dipertahankan. Timer dan listener dibersihkan saat berpindah halaman.
+
+Pada kalender publik, mode foto mempertahankan kalender pada opacity 32% agar jadwal masih tampak samar. Interaksi mengembalikannya ke 100%. Halaman login tetap memudarkan form sepenuhnya ketika tidak aktif.

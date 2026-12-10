@@ -2306,7 +2306,7 @@ onBeforeUnmount(() => {
 .public-calendar-shell.public-theme-light .public-calendar-cell:hover{background:rgba(255,255,255,.5)!important}
 .public-calendar-shell.public-theme-light .public-calendar-agenda{background:rgba(255,255,255,.55)!important}
 .public-calendar-content,.public-calendar-photos :deep(.login-hero-shade){transition:opacity .25s ease}
-.public-calendar--photo-focus .public-calendar-content{opacity:0;pointer-events:none;transition-duration:.8s}
+.public-calendar--photo-focus .public-calendar-content{opacity:.32;pointer-events:none;transition-duration:.8s}
 .public-calendar--photo-focus .public-calendar-photos :deep(.login-hero-shade){opacity:.15}
 .public-photo-focus-hint{position:fixed;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border:1px solid #ffffff30;border-radius:999px;background:#08182599;padding:10px 18px;color:white;text-align:center;font-size:12px;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.public-calendar-content,.public-calendar-photos :deep(.login-hero-shade){transition:none}}
