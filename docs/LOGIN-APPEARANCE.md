@@ -2,9 +2,9 @@
 
 ## Pengaturan kolase
 
-Admin/Super Admin membuka **Pengaturan → Tampilan Login** (`/settings-tampilan-login`). Tambahkan 2–6 foto, atur urutan dengan tombol panah, lalu pilih fokus atas/tengah/bawah pada setiap foto. Preview mengikuti perubahan sebelum disimpan. Satu foto tetap ditampilkan utuh; tanpa pilihan foto, gambar bawaan dipakai.
+Admin/Super Admin membuka **Pengaturan → Tampilan Login** (`/settings-tampilan-login`). Tambahkan foto tanpa batas jumlah, atur urutan dengan tombol panah, lalu pilih fokus atas/tengah/bawah pada setiap foto. Preview mengikuti perubahan sebelum disimpan. Satu foto tetap ditampilkan utuh; tanpa pilihan foto, gambar bawaan dipakai.
 
-Setiap foto menerima JPG, PNG, atau WebP maksimal 2 MB dan 6000 × 6000 piksel. Total foto baru maksimal 6 MB per penyimpanan. Foto tersimpan dapat dipertahankan tanpa diunggah ulang. Penghapusan, urutan, dan penambahan dijalankan dalam satu transaksi agar kesalahan tidak menghilangkan kolase sebelumnya.
+Setiap foto menerima JPG, PNG, atau WebP maksimal 2 MB dan 6000 × 6000 piksel. Foto baru diunggah bertahap dengan indikator progres. Foto tersimpan dapat dipertahankan tanpa diunggah ulang. Setiap unggahan aman untuk diulang; penghapusan dan urutan akhir disimpan dalam satu transaksi setelah unggahan selesai.
 
 Foto tunggal yang sudah disimpan sebelum pembaruan otomatis menjadi foto pertama kolase. Teks judul, deskripsi, pesan penutup, dan preview penuh tanpa logout tetap tersedia.
 
@@ -71,3 +71,10 @@ Kartu login menggunakan putih 50% dengan blur ringan 3px agar kolase terlihat je
 Login dan kalender publik memudarkan isi halaman setelah 10 detik tanpa aktivitas. Kolase tetap berganti otomatis. Gerakan mouse, sentuhan, scroll, keyboard, atau fokus kembali ke tab langsung menampilkan UI. Form yang sedang difokuskan, proses login/OTP, pesan gagal login, dialog scan, menu tema, dan keyboard virtual mencegah mode foto. Nilai isian dan data agenda tetap dipertahankan. Timer dan listener dibersihkan saat berpindah halaman.
 
 Pada kalender publik, mode foto mempertahankan kalender pada opacity 32% agar jadwal masih tampak samar. Interaksi mengembalikannya ke 100%. Halaman login tetap memudarkan form sepenuhnya ketika tidak aktif.
+
+
+## Koleksi foto tanpa batas jumlah
+
+Batas enam foto pada koleksi dihapus. Kolase tetap menampilkan enam petak, yang bergantian mengambil foto dari seluruh koleksi. Untuk koleksi besar, navigasi susunan memakai tombol sebelumnya/berikutnya dan penghitung. Thumbnail pengaturan dimuat lazy di daftar yang bisa digulir.
+
+Foto baru diunggah satu per permintaan dengan progres, maksimal 2 MB per foto. Batas 6 MB per permintaan backend tetap melindungi server, tanpa membatasi total koleksi. Setiap unggahan memiliki UUID tetap agar pengulangan setelah timeout tidak menggandakan foto. Foto yang berhasil diunggah tetap tersimpan jika proses berikutnya gagal. Penghapusan dan urutan akhir disimpan sebagai JSON setelah unggahan selesai. Kolom urutan diperluas menjadi unsigned integer agar koleksi lebih dari 255 foto tetap terurut.

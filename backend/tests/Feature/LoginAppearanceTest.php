@@ -85,8 +85,8 @@ class LoginAppearanceTest extends TestCase
         $this->assertSame($photos[0]['id'],$updated->json('data.photos.1.id'));$this->get('/api'.$photos[1]['path'])->assertNotFound();
         $this->postJson('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'keep_photos'=>[str_repeat('a',8).'-aaaa-aaaa-aaaa-'.str_repeat('a',12)]])->assertStatus(422);
         $this->assertSame(2,DB::table('login_appearance_photos')->count());
-        $this->post('/api/auth/login-appearance',$this->payload()+['photos'=>array_map(fn($i)=>UploadedFile::fake()->image('photo'.$i.'.png'),range(1,5))])->assertStatus(422);
-        $this->assertSame(2,DB::table('login_appearance_photos')->count());
+        $this->post('/api/auth/login-appearance',$this->payload()+['photos'=>array_map(fn($i)=>UploadedFile::fake()->image('photo'.$i.'.png'),range(1,5))])->assertOk()->assertJsonCount(7,'data.photos');
+        $this->assertSame(7,DB::table('login_appearance_photos')->count());
         $this->postJson('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true])->assertOk()->assertJsonCount(0,'data.photos')->assertJsonPath('data.photo_path',null);
     }
     public function test_invalid_collage_order_rolls_back_replacement(): void
@@ -105,4 +105,27 @@ class LoginAppearanceTest extends TestCase
         $this->getJson('/api/public/login-appearance')->assertOk()->assertJsonCount(1,'data.photos')->assertJsonPath('data.photos.0.path','/public/login-appearance/photo/'.$hash)->assertJsonPath('data.photos.0.position','top');
         $this->get('/api/public/login-appearance/photo/'.$hash)->assertOk();
     }
+    public function test_incremental_upload_preserves_photos_and_focus_and_is_idempotent(): void
+    {
+        $this->actingAs($this->actor('Admin'));
+        $first = $this->post('/api/auth/login-appearance', $this->payload()+['photo'=>UploadedFile::fake()->image('first.png'),'new_positions'=>['bottom']])->assertOk();
+        $id = (string) \Illuminate\Support\Str::uuid(); $file = UploadedFile::fake()->image('new.png',80,80);
+        $bytes = file_get_contents($file->getRealPath());
+        foreach (range(1,2) as $attempt) {
+            $copy = UploadedFile::fake()->createWithContent('new.png', $bytes);
+            $this->post('/api/auth/login-appearance', $this->payload()+['append_mode'=>true,'upload_id'=>$id,'photos'=>[$copy],'new_positions'=>['top']])->assertOk()->assertJsonCount(2,'data.photos');
+        }
+        $this->assertSame('bottom', DB::table('login_appearance_photos')->where('id',$first->json('data.photos.0.id'))->value('position'));
+        $this->post('/api/auth/login-appearance',$this->payload()+['append_mode'=>true,'upload_id'=>$id,'photos'=>[UploadedFile::fake()->image('other.png',90,90)]])->assertStatus(422);
+        $this->assertSame(2,DB::table('login_appearance_photos')->count());
+    }
+    public function test_large_gallery_order_can_be_saved_as_json_without_photo_count_limit(): void
+    {
+        $this->actingAs($this->actor('Admin')); $ids=[];
+        foreach(range(0,299) as $index){$id=(string) \Illuminate\Support\Str::uuid();$ids[]=$id;DB::table('login_appearance_photos')->insert(['id'=>$id,'image_data'=>base64_encode('fixture'),'image_mime'=>'image/png','image_hash'=>hash('sha256',(string)$index),'position'=>'center','sort_order'=>$index,'created_at'=>now(),'updated_at'=>now()]);}
+        $ids=array_reverse($ids);
+        $this->postJson('/api/auth/login-appearance',$this->payload()+['gallery_mode'=>true,'keep_photos'=>$ids,'photo_order'=>$ids])->assertOk()->assertJsonCount(300,'data.photos')->assertJsonPath('data.photos.0.id',$ids[0]);
+        $this->assertSame(299,(int)DB::table('login_appearance_photos')->where('id',$ids[299])->value('sort_order'));
+    }
+
 }

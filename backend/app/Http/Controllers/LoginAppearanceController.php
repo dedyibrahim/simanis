@@ -60,16 +60,18 @@ class LoginAppearanceController extends Controller
             'position' => ['required', Rule::in(['top', 'center', 'bottom'])],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=6000,max_height=6000'],
             'remove_photo' => ['sometimes', 'boolean'],
-            'photos' => ['sometimes', 'array', 'max:6'],
+            'photos' => ['sometimes', 'array'],
             'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=6000,max_height=6000'],
             'gallery_mode' => ['sometimes', 'boolean'],
-            'keep_photos' => ['sometimes', 'array', 'max:6'],
+            'append_mode' => ['sometimes', 'boolean'],
+            'upload_id' => ['nullable', 'uuid'],
+            'keep_photos' => ['sometimes', 'array'],
             'keep_photos.*' => ['required', 'uuid', 'distinct'],
-            'photo_positions' => ['sometimes', 'array', 'max:6'],
+            'photo_positions' => ['sometimes', 'array'],
             'photo_positions.*' => [Rule::in(['top', 'center', 'bottom'])],
-            'photo_order' => ['sometimes', 'array', 'max:6'],
+            'photo_order' => ['sometimes', 'array'],
             'photo_order.*' => ['required', 'string', 'max:40', 'distinct'],
-            'new_positions' => ['sometimes', 'array', 'max:6'],
+            'new_positions' => ['sometimes', 'array'],
             'new_positions.*' => [Rule::in(['top', 'center', 'bottom'])],
         ]);
         $uploads = $request->file('photos', []);
@@ -79,17 +81,18 @@ class LoginAppearanceController extends Controller
         }
         abort_if($uploads && $request->boolean('remove_photo'), 422, 'Pilih unggah foto atau kembali ke foto bawaan.');
         abort_if(array_sum(array_map(fn($file) => $file->getSize(), $uploads)) > 6 * 1024 * 1024, 422, 'Total unggahan maksimal 6 MB per penyimpanan.');
+        abort_if($request->boolean('append_mode') && (count($uploads) !== 1 || empty($data['upload_id']) || $request->has('photo_order') || $request->boolean('remove_photo') || $request->hasFile('photo')), 422, 'Unggah bertahap memerlukan satu foto dan ID unggahan.');
         DB::transaction(function () use ($request, $data, $uploads) {
             DB::table('login_appearances')->insertOrIgnore(array_merge(self::DEFAULTS, ['id' => 1, 'created_at' => now(), 'updated_at' => now()]));
             DB::table('login_appearances')->where('id', 1)->lockForUpdate()->first(['id']);
-            $existing = DB::table('login_appearance_photos')->orderBy('sort_order')->get();
+            $existing = DB::table('login_appearance_photos')->orderBy('sort_order')->get(['id', 'position']);
             $keep = $request->boolean('gallery_mode') || $request->has('keep_photos') ? $request->input('keep_photos', []) : $existing->pluck('id')->all();
+            if ($request->boolean('append_mode')) $keep = $existing->pluck('id')->all();
             // The previous single-photo client replaces the gallery only when a photo is uploaded.
             if ($request->hasFile('photo') || $request->boolean('remove_photo')) $keep = [];
             abort_if(count(array_diff($keep, $existing->pluck('id')->all())) > 0, 422, 'Pilihan foto sudah berubah. Muat ulang sebelum menyimpan.');
-            abort_if(count($keep) + count($uploads) > 6, 422, 'Kolase maksimal 6 foto. Hapus salah satu foto sebelum menambah.');
             DB::table('login_appearance_photos')->whereNotIn('id', $keep)->delete();
-            foreach ($keep as $index => $id) DB::table('login_appearance_photos')->where('id', $id)->update([
+            if (!$request->boolean('append_mode')) foreach ($keep as $index => $id) DB::table('login_appearance_photos')->where('id', $id)->update([
                 'sort_order' => $index,
                 'position' => $data['photo_positions'][$id] ?? ($request->has('photo_positions') ? $existing->firstWhere('id', $id)->position : $data['position']),
                 'updated_at' => now(),
@@ -97,7 +100,13 @@ class LoginAppearanceController extends Controller
             $newIds = [];
             foreach ($uploads as $index => $file) {
                 $bytes = file_get_contents($file->getRealPath());
-                $id = (string) Str::uuid(); $newIds['new:'.$index] = $id;
+                $id = $request->boolean('append_mode') ? $data['upload_id'] : (string) Str::uuid();
+                $newIds['new:'.$index] = $id;
+                $previous = DB::table('login_appearance_photos')->where('id', $id)->first(['image_hash']);
+                if ($previous) {
+                    abort_unless(hash_equals($previous->image_hash, hash('sha256', $bytes)), 422, 'ID unggahan telah digunakan untuk foto lain.');
+                    continue;
+                }
                 DB::table('login_appearance_photos')->insert(['id' => $id, 'image_data' => base64_encode($bytes), 'image_mime' => $file->getMimeType(), 'image_hash' => hash('sha256', $bytes), 'position' => $data['new_positions'][$index] ?? $data['position'], 'sort_order' => count($keep) + $index, 'created_at' => now(), 'updated_at' => now()]);
             }
             if ($request->has('photo_order')) {
