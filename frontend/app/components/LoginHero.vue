@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DocumentTextIcon, CalendarDaysIcon, ArchiveBoxIcon, BuildingOffice2Icon } from '@heroicons/vue/24/outline'
 import type { LoginAppearance, LoginCollageImage } from '~/composables/useLoginAppearance'
-const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[]; fullscreen?: boolean }>()
+const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[]; fullscreen?: boolean; backgroundOnly?: boolean }>()
 const gallery = computed(() => props.photos?.length ? props.photos : [{ id: 'default', url: props.photoUrl, position: props.appearance.position }])
 const failed = ref<string[]>([])
 const activePhoto = ref(0)
@@ -12,7 +12,7 @@ onMounted(() => { photoTimer = setInterval(() => { if (props.fullscreen && !docu
 onBeforeUnmount(() => { if (photoTimer) clearInterval(photoTimer) })
 watch(() => gallery.value.map(photo => photo.id).join('|'), () => { activePhoto.value = 0 })
 watch(() => gallery.value.map(photo => photo.url).join('|'), () => { failed.value = [] })
-const { people: birthdays, birthdayDate } = useLoginBirthdays()
+const { people: birthdays, birthdayDate } = props.backgroundOnly ? { people: ref([]), birthdayDate: ref('') } : useLoginBirthdays()
 const features = [
   { icon: DocumentTextIcon, title: 'Pekerjaan terarah', detail: 'Akta & transaksi' },
   { icon: CalendarDaysIcon, title: 'Agenda terhubung', detail: 'Jadwal & tanda tangan' },
@@ -25,7 +25,7 @@ const features = [
       <div v-for="(photo, index) in displayGallery" :key="index" class="login-photo-tile" :style="fullscreen ? { gridArea: `photo${index + 1}` } : undefined"><Transition name="collage-photo"><img :key="photo.id" :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></Transition></div>
     </div>
     <div class="login-hero-shade"></div>
-    <div class="login-hero-content">
+    <div v-if="!backgroundOnly" class="login-hero-content">
       <div class="login-hero-brand"><span class="login-hero-brand-icon"><BuildingOffice2Icon class="h-5 w-5" /></span><span>NOTARIS &amp; PPAT<span class="login-hero-brand-caption">Ruang kerja bersama</span></span><span class="login-hero-tag">SIMANIS</span></div>
       <LoginBirthdayBanner v-if="birthdays.length" :key="birthdayDate + birthdays.map(person => person.name).join('|')" class="login-hero-birthday" :people="birthdays" :date="birthdayDate" />
       <div class="login-hero-story"><p class="login-hero-kicker"><span></span>TERTIB DALAM SETIAP LANGKAH</p><h2>{{ appearance.heading }}</h2><p class="login-hero-description">{{ appearance.description }}</p></div>

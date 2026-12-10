@@ -3,6 +3,7 @@
     class="public-calendar-shell h-screen overflow-hidden"
     :class="isDark ? 'public-theme-dark text-white' : 'public-theme-light text-slate-950'"
   >
+    <div class="public-calendar-photos pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true"><LoginHero fullscreen background-only :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
     <div class="pointer-events-none fixed inset-0 overflow-hidden">
       <div class="absolute left-[-10rem] top-[-10rem] h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"></div>
       <div class="absolute bottom-[-12rem] right-[-8rem] h-[28rem] w-[28rem] rounded-full bg-cyan-400/10 blur-3xl"></div>
@@ -955,6 +956,8 @@ type ScannerFile = {
 }
 
 const { request, withBase } = useApi()
+const { appearance, photoUrl, collagePhotos, load: loadAppearance } = useLoginAppearance()
+onMounted(() => { void loadAppearance().catch(() => {}) })
 const {
   activeAccentTheme,
   accentTheme,
@@ -2287,4 +2290,8 @@ onBeforeUnmount(() => {
 .public-calendar-shell.public-theme-light .public-scan-dialog iframe {
   background: #ffffff !important;
 }
+.public-calendar-photos :deep(.login-hero){height:100%;min-height:100%;border-radius:0}
+.public-calendar-photos :deep(.login-hero-shade){background:rgba(3,12,25,.38)}
+.public-theme-light .public-calendar-photos :deep(.login-hero-shade){background:rgba(241,245,249,.18)}
+.public-calendar-shell.public-theme-light header{background:rgba(255,255,255,.82);backdrop-filter:blur(16px)}
 </style>
