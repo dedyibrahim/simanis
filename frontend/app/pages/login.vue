@@ -2,7 +2,7 @@
   <div class="login-layout">
     <div class="login-form-area">
       <div class="mx-auto w-full max-w-md">
-        <div class="login-form-card relative overflow-hidden rounded-3xl border border-white/60 bg-white/80 p-7 shadow-2xl shadow-slate-950/20 backdrop-blur-xl sm:p-9">
+        <div class="login-form-card relative overflow-hidden rounded-3xl border border-white/60 bg-white/50 p-7 shadow-2xl shadow-slate-950/20 backdrop-blur-[3px] sm:p-9">
           <div class="absolute right-0 top-0 h-32 w-32 rounded-full bg-gradient-to-br from-blue-400/10 to-indigo-400/10 blur-2xl"></div>
           <div class="absolute bottom-0 left-0 h-24 w-24 rounded-full bg-gradient-to-tr from-blue-400/10 to-indigo-400/10 blur-xl"></div>
 

@@ -10,7 +10,7 @@
     </div>
 
     <section class="relative z-10 flex h-screen min-h-0 flex-col px-3 py-3 sm:px-4 lg:px-5">
-      <header class="mb-2 flex-shrink-0 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 shadow-xl backdrop-blur-xl">
+      <header class="public-calendar-header mb-2 flex-shrink-0 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 shadow-xl backdrop-blur-xl">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
             <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-blue-500 shadow-lg shadow-blue-500/30">
@@ -99,7 +99,7 @@
       </div>
 
       <div class="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <section class="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/10 shadow-2xl backdrop-blur-xl">
+        <section class="public-calendar-panel flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/10 shadow-2xl backdrop-blur-xl">
           <div class="flex flex-shrink-0 flex-col gap-2 border-b border-white/10 p-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Periode</p>
@@ -164,14 +164,14 @@
 
           <div
             v-if="calendarView === 'month'"
-            class="grid min-h-0 flex-1 grid-cols-7 gap-px overflow-hidden rounded-b-3xl bg-white/10 p-px"
+            class="public-calendar-grid grid min-h-0 flex-1 grid-cols-7 gap-px overflow-hidden rounded-b-3xl bg-white/10 p-px"
             :class="'grid-rows-6'"
           >
             <button
               v-for="cell in calendarCells"
               :key="cell.dateKey"
               type="button"
-              class="min-h-0 overflow-hidden bg-slate-950/80 p-1.5 text-left transition hover:bg-slate-900"
+              class="public-calendar-cell min-h-0 overflow-hidden bg-slate-950/80 p-1.5 text-left transition hover:bg-slate-900"
               :class="[
                 cell.inCurrentMonth ? 'text-white' : 'text-slate-600',
                 selectedDateKey === cell.dateKey ? 'ring-2 ring-inset ring-blue-400' : '',
@@ -228,7 +228,7 @@
               </button>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-hidden bg-slate-950/80">
+            <div class="public-calendar-week min-h-0 flex-1 overflow-hidden bg-slate-950/80">
               <div
                 class="grid h-full min-w-0 grid-cols-[4.75rem_repeat(7,minmax(0,1fr))]"
               >
@@ -278,7 +278,7 @@
           </div>
         </section>
 
-        <aside class="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/10 p-4 shadow-2xl backdrop-blur-xl">
+        <aside class="public-calendar-panel flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/10 p-4 shadow-2xl backdrop-blur-xl">
           <div class="mb-3 flex-shrink-0">
             <p class="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Agenda Tanggal</p>
             <h2 class="mt-2 text-xl font-bold">{{ selectedDateLabel }}</h2>
@@ -301,7 +301,7 @@
             <article
               v-for="event in selectedDateEvents"
               :key="event.id"
-              class="rounded-2xl border border-white/10 bg-slate-950/60 p-4"
+              class="public-calendar-agenda rounded-2xl border border-white/10 bg-slate-950/60 p-4"
             >
               <div class="mb-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :style="eventColorStyle(event)">
                 {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
@@ -2294,4 +2294,13 @@ onBeforeUnmount(() => {
 .public-calendar-photos :deep(.login-hero-shade){background:rgba(3,12,25,.38)}
 .public-theme-light .public-calendar-photos :deep(.login-hero-shade){background:rgba(241,245,249,.18)}
 .public-calendar-shell.public-theme-light header{background:rgba(255,255,255,.82);backdrop-filter:blur(16px)}
+.public-calendar-shell .public-calendar-panel,.public-calendar-shell .public-calendar-header{background:rgba(8,20,35,.4)!important;backdrop-filter:blur(3px)}
+.public-calendar-shell .public-calendar-grid{background:rgba(255,255,255,.12)!important}
+.public-calendar-shell .public-calendar-cell,.public-calendar-shell .public-calendar-week{background:rgba(2,6,23,.2)!important}
+.public-calendar-shell .public-calendar-cell:hover{background:rgba(15,23,42,.45)!important}
+.public-calendar-shell .public-calendar-agenda{background:rgba(2,6,23,.42)!important}
+.public-calendar-shell.public-theme-light .public-calendar-panel,.public-calendar-shell.public-theme-light .public-calendar-header{background:rgba(255,255,255,.48)!important;backdrop-filter:blur(3px)}
+.public-calendar-shell.public-theme-light .public-calendar-cell,.public-calendar-shell.public-theme-light .public-calendar-week{background:rgba(255,255,255,.18)!important}
+.public-calendar-shell.public-theme-light .public-calendar-cell:hover{background:rgba(255,255,255,.5)!important}
+.public-calendar-shell.public-theme-light .public-calendar-agenda{background:rgba(255,255,255,.55)!important}
 </style>
