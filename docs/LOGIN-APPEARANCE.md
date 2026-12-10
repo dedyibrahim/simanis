@@ -64,3 +64,8 @@ Foto kantor menjadi latar utama seluruh layar, dengan form login di atasnya. Beb
 
 
 Kartu login menggunakan putih 50% dengan blur ringan 3px agar kolase terlihat jelas. Panel kalender memakai lapisan transparan dan blur ringan; sel tanggal tidak lagi memakai latar pekat. Jadwal Notaris Publik memakai kolase, urutan, fokus, dan pergantian foto yang sama dari Tampilan Login. Kalender tetap di atas lapisan foto; data agenda dan akses publik tidak berubah. Mode latar tidak memuat atau menampilkan banner ulang tahun.
+
+
+## Mode foto saat tidak aktif
+
+Login dan kalender publik memudarkan isi halaman setelah 10 detik tanpa aktivitas. Kolase tetap berganti otomatis. Gerakan mouse, sentuhan, scroll, keyboard, atau fokus kembali ke tab langsung menampilkan UI. Form yang sedang difokuskan, proses login/OTP, pesan gagal login, dialog scan, menu tema, dan keyboard virtual mencegah mode foto. Nilai isian dan data agenda tetap dipertahankan. Timer dan listener dibersihkan saat berpindah halaman.

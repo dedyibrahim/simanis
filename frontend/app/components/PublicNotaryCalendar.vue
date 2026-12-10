@@ -1,7 +1,7 @@
 <template>
   <main
     class="public-calendar-shell h-screen overflow-hidden"
-    :class="isDark ? 'public-theme-dark text-white' : 'public-theme-light text-slate-950'"
+    :class="[isDark ? 'public-theme-dark text-white' : 'public-theme-light text-slate-950', { 'public-calendar--photo-focus': photoFocus }]"
   >
     <div class="public-calendar-photos pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true"><LoginHero fullscreen background-only :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
     <div class="pointer-events-none fixed inset-0 overflow-hidden">
@@ -9,7 +9,8 @@
       <div class="absolute bottom-[-12rem] right-[-8rem] h-[28rem] w-[28rem] rounded-full bg-cyan-400/10 blur-3xl"></div>
     </div>
 
-    <section class="relative z-10 flex h-screen min-h-0 flex-col px-3 py-3 sm:px-4 lg:px-5">
+    <p v-if="photoFocus" class="public-photo-focus-hint">Gerakkan mouse, sentuh layar, atau tekan tombol untuk kembali</p>
+    <section class="public-calendar-content relative z-10 flex h-screen min-h-0 flex-col px-3 py-3 sm:px-4 lg:px-5">
       <header class="public-calendar-header mb-2 flex-shrink-0 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 shadow-xl backdrop-blur-xl">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
@@ -986,6 +987,7 @@ const themeButtonEl = ref<HTMLElement | null>(null)
 const scanDialogOpen = ref(false)
 const themeMenuOpen = ref(false)
 const virtualKeyboardOpen = ref(false)
+const { photoFocus } = usePhotoFocus(() => scanDialogOpen.value || themeMenuOpen.value || virtualKeyboardOpen.value)
 const virtualKeyboardShift = ref(false)
 const virtualKeyboardTarget = shallowRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
 const themeMenuPosition = reactive({
@@ -2303,4 +2305,9 @@ onBeforeUnmount(() => {
 .public-calendar-shell.public-theme-light .public-calendar-cell,.public-calendar-shell.public-theme-light .public-calendar-week{background:rgba(255,255,255,.18)!important}
 .public-calendar-shell.public-theme-light .public-calendar-cell:hover{background:rgba(255,255,255,.5)!important}
 .public-calendar-shell.public-theme-light .public-calendar-agenda{background:rgba(255,255,255,.55)!important}
+.public-calendar-content,.public-calendar-photos :deep(.login-hero-shade){transition:opacity .25s ease}
+.public-calendar--photo-focus .public-calendar-content{opacity:0;pointer-events:none;transition-duration:.8s}
+.public-calendar--photo-focus .public-calendar-photos :deep(.login-hero-shade){opacity:.15}
+.public-photo-focus-hint{position:fixed;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border:1px solid #ffffff30;border-radius:999px;background:#08182599;padding:10px 18px;color:white;text-align:center;font-size:12px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.public-calendar-content,.public-calendar-photos :deep(.login-hero-shade){transition:none}}
 </style>

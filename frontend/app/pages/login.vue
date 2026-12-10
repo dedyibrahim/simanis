@@ -1,5 +1,5 @@
 <template>
-  <div class="login-layout">
+  <div class="login-layout" :class="{ 'login-layout--photo-focus': photoFocus }">
     <div class="login-form-area">
       <div class="mx-auto w-full max-w-md">
         <div class="login-form-card relative overflow-hidden rounded-3xl border border-white/60 bg-white/50 p-7 shadow-2xl shadow-slate-950/20 backdrop-blur-[3px] sm:p-9">
@@ -156,6 +156,7 @@
       </div>
     </div>
 
+    <p v-if="photoFocus" class="photo-focus-hint">Gerakkan mouse, sentuh layar, atau tekan tombol untuk kembali</p>
     <div class="login-visual"><LoginHero fullscreen :appearance="appearance" :photo-url="photoUrl" :photos="collagePhotos" /></div>
   </div>
 </template>
@@ -194,6 +195,7 @@ const pending = ref(false)
 const errorMessage = ref('')
 const showPassword = ref(false)
 const otpStep = ref(false)
+const { photoFocus } = usePhotoFocus(() => pending.value || otpStep.value || Boolean(errorMessage.value))
 const resendCooldown = ref(0)
 let resendTimer: ReturnType<typeof setInterval> | undefined
 
@@ -317,4 +319,9 @@ onBeforeUnmount(() => {
 @media(max-width:1100px){.login-layout{padding:36px 28px}.login-form-area{width:390px}.login-visual :deep(.login-hero-content){padding:0;min-height:680px}.login-visual :deep(.login-hero-features){display:none}.login-visual :deep(.login-hero-story h2){font-size:36px}.login-visual :deep(.login-hero-story){display:block}.login-visual :deep(.login-hero-description){display:block}.login-visual :deep(.login-hero-bottom){display:block}}
 @media(max-width:767px){.login-layout{display:flex;flex-direction:column;gap:0;padding:28px 18px;overflow:visible}.login-form-area{width:100%;max-width:420px;order:2}.login-visual{position:static;display:contents}.login-visual :deep(.login-hero){position:static;min-height:0;height:auto;overflow:visible;width:100%;max-width:420px;margin-bottom:24px}.login-visual :deep(.login-photo-collage),.login-visual :deep(.login-hero-shade){position:fixed;inset:0;z-index:-1}.login-visual :deep(.login-hero-shade){background:linear-gradient(180deg,#08182560,#081825ac)}.login-visual :deep(.login-hero-content){padding:0;height:auto;min-height:0}.login-visual :deep(.login-hero-brand){margin-bottom:0}.login-visual :deep(.login-hero-story),.login-visual :deep(.login-hero-bottom){display:none}.login-visual :deep(.login-photo-controls){margin-top:12px}.login-visual :deep(.login-hero-birthday){margin-top:20px;padding:18px}.login-visual :deep(.birthday-people){max-height:180px}}
 @media(max-width:380px){.login-layout{padding:20px 12px}.login-form-card{padding:24px 20px}}
+.login-form-area,.login-visual :deep(.login-hero-content),.login-visual :deep(.login-hero-shade){transition:opacity .25s ease}
+.login-layout--photo-focus .login-form-area,.login-layout--photo-focus .login-visual :deep(.login-hero-content){opacity:0;pointer-events:none;transition-duration:.8s}
+.login-layout--photo-focus .login-visual :deep(.login-hero-shade){opacity:.15}
+.photo-focus-hint{position:fixed;z-index:5;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border:1px solid #ffffff30;border-radius:999px;background:#08182599;padding:10px 18px;text-align:center;color:white;font-size:12px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.login-form-area,.login-visual :deep(.login-hero-content),.login-visual :deep(.login-hero-shade){transition:none}}
 </style>
