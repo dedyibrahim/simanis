@@ -22,7 +22,7 @@ const features = [
 <template>
   <section class="login-hero" :class="{ 'login-hero--birthday': birthdays.length > 0, 'login-hero--fullscreen': fullscreen }" aria-label="SIMANIS untuk kantor Notaris dan PPAT">
     <div class="login-photo-collage" :class="`login-photo-collage--${gallery.length}`" aria-label="Kolase foto kantor">
-      <div v-for="(photo, index) in displayGallery" :key="index" class="login-photo-tile"><Transition name="collage-photo"><img :key="photo.id" :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></Transition></div>
+      <div v-for="(photo, index) in displayGallery" :key="index" class="login-photo-tile" :style="fullscreen ? { gridArea: `photo${index + 1}` } : undefined"><Transition name="collage-photo"><img :key="photo.id" :src="failed.includes(photo.id) ? '/images/login-simanis-bg.jpeg' : photo.url" :alt="`Foto kebersamaan kantor ${index + 1}`" class="login-hero-photo" :style="{ objectPosition: photo.position }" @error="failed = [...failed, photo.id]"></Transition></div>
     </div>
     <div class="login-hero-shade"></div>
     <div class="login-hero-content">
@@ -55,11 +55,20 @@ const features = [
 @media(min-width:1280px){.login-hero-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.login-hero-feature{align-items:flex-start;flex-direction:column;gap:10px}}
 @media(max-width:1023px){.login-hero{min-height:290px;border-radius:24px}.login-hero-content{padding:24px}.login-hero-story{padding-top:40px}.login-hero-story h2{font-size:36px}.login-hero-description,.login-hero-bottom,.login-hero-kicker{display:none}.login-hero-brand{font-size:10px}.login-hero-brand-icon{width:34px;height:34px}.login-hero-shade{background:linear-gradient(180deg,#08182533,#081825aa)}.login-hero-story{margin-top:auto}.login-hero-story h2{max-width:450px}}
 @media(prefers-reduced-motion:no-preference){.login-hero-photo{animation:photo-in .8s ease-out}.login-hero-story{animation:story-in .6s ease-out}@keyframes photo-in{from{transform:scale(1.025)}to{transform:scale(1)}}@keyframes story-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
-.login-hero--fullscreen .login-photo-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;background:#132c3d}
-.login-hero--fullscreen .login-photo-collage--1{grid-template-columns:1fr;grid-template-rows:1fr}
-.login-hero--fullscreen .login-photo-collage--2{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
-.login-hero--fullscreen .login-photo-collage--3 .login-photo-tile:first-child,.login-hero--fullscreen .login-photo-collage--5 .login-photo-tile:first-child{grid-row:auto;grid-column:span 2}
-.login-hero--fullscreen .login-photo-collage--5,.login-hero--fullscreen .login-photo-collage--6{grid-template-rows:repeat(3,minmax(0,1fr))}
+.login-hero--fullscreen .login-photo-collage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;background:#132c3d}
+.login-hero--fullscreen .login-photo-collage--1{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"photo1"}
+.login-hero--fullscreen .login-photo-collage--2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr;grid-template-areas:"photo1 photo2"}
+.login-hero--fullscreen .login-photo-collage--3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"photo1 photo2 photo3" "photo1 photo2 photo3"}
+.login-hero--fullscreen .login-photo-collage--4{grid-template-areas:"photo1 photo2 photo4 photo4" "photo1 photo3 photo4 photo4"}
+.login-hero--fullscreen .login-photo-collage--5{grid-template-areas:"photo1 photo2 photo4 photo5" "photo1 photo3 photo4 photo5"}
+.login-hero--fullscreen .login-photo-collage--6{grid-template-areas:"photo1 photo2 photo4 photo5" "photo1 photo3 photo4 photo6"}
+@media(max-width:767px){
+.login-hero--fullscreen .login-photo-collage{gap:5px}
+.login-hero--fullscreen .login-photo-collage--3{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"photo1 photo2" "photo1 photo3"}
+.login-hero--fullscreen .login-photo-collage--4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"photo1 photo2" "photo3 photo4"}
+.login-hero--fullscreen .login-photo-collage--5{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-template-areas:"photo1 photo2" "photo1 photo3" "photo5 photo4" "photo5 photo4"}
+.login-hero--fullscreen .login-photo-collage--6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-template-areas:"photo1 photo2" "photo1 photo3" "photo5 photo4" "photo6 photo4"}
+}
 .collage-photo-enter-active,.collage-photo-leave-active{transition:opacity 1s ease}
 .collage-photo-enter-from,.collage-photo-leave-to{opacity:0}
 .login-photo-controls{display:flex;gap:4px;margin-top:22px}
