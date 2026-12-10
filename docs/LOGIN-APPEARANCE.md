@@ -60,4 +60,4 @@ Tabel `birthday_greetings` memiliki kunci unik user/tahun. Pengiriman diklaim se
 
 ## Latar login layar penuh
 
-Foto kantor menjadi latar utama seluruh layar, dengan form login di atasnya. Foto tampil satu per satu setiap 8 detik agar foto landscape tidak dipotong menjadi panel vertikal. Tombol penanda foto memungkinkan pilihan manual. Pergantian otomatis berhenti saat tab tidak aktif atau pengguna memilih reduced motion. Foto tunggal menjadi latar tetap; urutan, fokus, unggahan lama, dan banner ulang tahun tetap digunakan. Pada ponsel, banner muncul di atas form dengan latar foto memenuhi layar.
+Foto kantor menjadi latar utama seluruh layar, dengan form login di atasnya. Beberapa foto tampil bersamaan dalam kolase fullscreen, dengan petak yang mengutamakan foto landscape. Foto di setiap petak berganti posisi secara halus setiap 8 detik. Tombol penanda memungkinkan pilihan susunan manual. Pergantian otomatis berhenti saat tab tidak aktif atau pengguna memilih reduced motion. Foto tunggal menjadi latar tetap; urutan, fokus, unggahan lama, dan banner ulang tahun tetap digunakan. Pada ponsel, banner muncul di atas form dengan latar foto memenuhi layar.
