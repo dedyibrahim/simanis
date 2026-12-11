@@ -23,10 +23,18 @@ const shuffleGallery = () => {
 const playbackGallery = computed(() => props.fullscreen && props.shuffle !== false && shuffledIndices.value.length === gallery.value.length
   ? shuffledIndices.value.map(index => gallery.value[index]!) : gallery.value)
 const displayGallery = computed(() => playbackGallery.value.slice(0, 6).map((photo, index) => props.fullscreen ? playbackGallery.value[(index + activePhoto.value) % playbackGallery.value.length]! : photo))
+const changeLayout = () => {
+  if (props.fullscreen && props.shuffle !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) layoutVariant.value = (layoutVariant.value + 1 + Math.floor(Math.random() * 2)) % 3
+}
+const selectPhoto = (index: number) => {
+  if (index === activePhoto.value) return
+  activePhoto.value = index
+  changeLayout()
+}
 const nextPhoto = () => {
   if (activePhoto.value + 1 >= gallery.value.length) shuffleGallery()
   else activePhoto.value++
-  if (props.fullscreen && props.shuffle !== false && activePhoto.value % 3 === 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) layoutVariant.value = (layoutVariant.value + 1) % 3
+  changeLayout()
 }
 onMounted(() => {
   mounted = true
@@ -54,8 +62,8 @@ const features = [
       <div class="login-hero-brand"><span class="login-hero-brand-icon"><BuildingOffice2Icon class="h-5 w-5" /></span><span>NOTARIS &amp; PPAT<span class="login-hero-brand-caption">Ruang kerja bersama</span></span><span class="login-hero-tag">SIMANIS</span></div>
       <LoginBirthdayBanner v-if="birthdays.length" :key="birthdayDate + birthdays.map(person => person.name).join('|')" class="login-hero-birthday" :people="birthdays" :date="birthdayDate" />
       <div class="login-hero-story"><p class="login-hero-kicker"><span></span>TERTIB DALAM SETIAP LANGKAH</p><h2>{{ appearance.heading }}</h2><p class="login-hero-description">{{ appearance.description }}</p></div>
-      <div v-if="fullscreen && gallery.length > 1 && gallery.length <= 6" class="login-photo-controls" aria-label="Pilih susunan kolase"><button v-for="(photo, index) in gallery" :key="photo.id" type="button" :aria-label="`Tampilkan susunan ${index + 1}`" :aria-pressed="activePhoto === index" @click="activePhoto = index"><span></span></button></div>
-      <div v-if="fullscreen && gallery.length > 6" class="login-photo-controls"><button type="button" aria-label="Susunan foto sebelumnya" @click="activePhoto = (activePhoto + gallery.length - 1) % gallery.length">&#8592;</button><span class="self-center text-xs text-white/80">{{ activePhoto + 1 }} / {{ gallery.length }}</span><button type="button" aria-label="Susunan foto berikutnya" @click="nextPhoto">&#8594;</button></div>
+      <div v-if="fullscreen && gallery.length > 1 && gallery.length <= 6" class="login-photo-controls" aria-label="Pilih susunan kolase"><button v-for="(photo, index) in gallery" :key="photo.id" type="button" :aria-label="`Tampilkan susunan ${index + 1}`" :aria-pressed="activePhoto === index" @click="selectPhoto(index)"><span></span></button></div>
+      <div v-if="fullscreen && gallery.length > 6" class="login-photo-controls"><button type="button" aria-label="Susunan foto sebelumnya" @click="selectPhoto((activePhoto + gallery.length - 1) % gallery.length)">&#8592;</button><span class="self-center text-xs text-white/80">{{ activePhoto + 1 }} / {{ gallery.length }}</span><button type="button" aria-label="Susunan foto berikutnya" @click="nextPhoto">&#8594;</button></div>
       <div class="login-hero-bottom"><div class="login-hero-features"><div v-for="feature in features" :key="feature.title" class="login-hero-feature"><span class="login-hero-feature-icon"><component :is="feature.icon" class="h-5 w-5" /></span><div><h3>{{ feature.title }}</h3><p>{{ feature.detail }}</p></div></div></div><p class="login-hero-caption">{{ appearance.caption }}</p></div>
     </div>
   </section>
