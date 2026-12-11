@@ -1,16 +1,38 @@
 <script setup lang="ts">
 import { DocumentTextIcon, CalendarDaysIcon, ArchiveBoxIcon, BuildingOffice2Icon } from '@heroicons/vue/24/outline'
 import type { LoginAppearance, LoginCollageImage } from '~/composables/useLoginAppearance'
-const props = defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[]; fullscreen?: boolean; backgroundOnly?: boolean }>()
+const props = withDefaults(defineProps<{ appearance: LoginAppearance; photoUrl: string; photos?: LoginCollageImage[]; fullscreen?: boolean; backgroundOnly?: boolean; shuffle?: boolean }>(), { shuffle: true })
 const gallery = computed(() => props.photos?.length ? props.photos : [{ id: 'default', url: props.photoUrl, position: props.appearance.position }])
 const failed = ref<string[]>([])
 const activePhoto = ref(0)
 let photoTimer: ReturnType<typeof setInterval> | undefined
-const displayGallery = computed(() => gallery.value.slice(0, 6).map((photo, index) => props.fullscreen ? gallery.value[(index + activePhoto.value) % gallery.value.length]! : photo))
-const nextPhoto = () => { activePhoto.value = (activePhoto.value + 1) % gallery.value.length }
-onMounted(() => { photoTimer = setInterval(() => { if (props.fullscreen && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) nextPhoto() }, 8000) })
+let mounted = false
+const shuffledIndices = ref<number[]>([])
+const shuffleGallery = () => {
+  const indices = gallery.value.map((_, index) => index)
+  if (props.fullscreen && props.shuffle !== false) {
+    for (let index = indices.length - 1; index > 0; index--) {
+      const target = Math.floor(Math.random() * (index + 1))
+      ;[indices[index], indices[target]] = [indices[target]!, indices[index]!]
+    }
+  }
+  shuffledIndices.value = indices
+  activePhoto.value = 0
+}
+const playbackGallery = computed(() => props.fullscreen && props.shuffle !== false && shuffledIndices.value.length === gallery.value.length
+  ? shuffledIndices.value.map(index => gallery.value[index]!) : gallery.value)
+const displayGallery = computed(() => playbackGallery.value.slice(0, 6).map((photo, index) => props.fullscreen ? playbackGallery.value[(index + activePhoto.value) % playbackGallery.value.length]! : photo))
+const nextPhoto = () => {
+  if (activePhoto.value + 1 >= gallery.value.length) shuffleGallery()
+  else activePhoto.value++
+}
+onMounted(() => {
+  mounted = true
+  shuffleGallery()
+  photoTimer = setInterval(() => { if (props.fullscreen && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) nextPhoto() }, 8000)
+})
 onBeforeUnmount(() => { if (photoTimer) clearInterval(photoTimer) })
-watch(() => gallery.value.map(photo => photo.id).join('|'), () => { activePhoto.value = 0 })
+watch(() => gallery.value.map(photo => photo.id).join('|'), () => { if (mounted) shuffleGallery(); else activePhoto.value = 0 })
 watch(() => gallery.value.map(photo => photo.url).join('|'), () => { failed.value = [] })
 const { people: birthdays, birthdayDate } = props.backgroundOnly ? { people: ref([]), birthdayDate: ref('') } : useLoginBirthdays()
 const features = [

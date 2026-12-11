@@ -78,3 +78,6 @@ Pada kalender publik, mode foto mempertahankan kalender pada opacity 32% agar ja
 Batas enam foto pada koleksi dihapus. Kolase tetap menampilkan enam petak, yang bergantian mengambil foto dari seluruh koleksi. Untuk koleksi besar, navigasi susunan memakai tombol sebelumnya/berikutnya dan penghitung. Thumbnail pengaturan dimuat lazy di daftar yang bisa digulir.
 
 Foto baru diunggah satu per permintaan dengan progres, maksimal 2 MB per foto. Batas 6 MB per permintaan backend tetap melindungi server, tanpa membatasi total koleksi. Setiap unggahan memiliki UUID tetap agar pengulangan setelah timeout tidak menggandakan foto. Foto yang berhasil diunggah tetap tersimpan jika proses berikutnya gagal. Penghapusan dan urutan akhir disimpan sebagai JSON setelah unggahan selesai. Kolom urutan diperluas menjadi unsigned integer agar koleksi lebih dari 255 foto tetap terurut.
+
+
+Urutan pemutaran foto pada login dan kalender publik diacak saat halaman dibuka dan diacak kembali setelah satu putaran. Foto dalam satu kolase tidak digandakan. Pengaturan koleksi dan preview admin mempertahankan urutan tersimpan; pemutaran acak tidak menulis perubahan ke database.
