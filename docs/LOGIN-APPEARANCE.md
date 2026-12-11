@@ -81,3 +81,6 @@ Foto baru diunggah satu per permintaan dengan progres, maksimal 2 MB per foto. B
 
 
 Urutan pemutaran foto pada login dan kalender publik diacak saat halaman dibuka dan diacak kembali setelah satu putaran. Foto dalam satu kolase tidak digandakan. Pengaturan koleksi dan preview admin mempertahankan urutan tersimpan; pemutaran acak tidak menulis perubahan ke database.
+
+
+Kolase memakai mosaik asimetris: petak utama besar, portrait, landscape, dan kotak dengan proporsi berbeda. Ada tiga variasi susunan desktop/mobile, dipilih acak saat dibuka dan berubah setiap tiga pergantian foto. Pada reduced motion, susunan tetap stabil. Susunan admin preview juga tetap stabil. Semua pola mendukung 1?6 petak tanpa tumpang tindih atau area kosong.
