@@ -865,7 +865,7 @@
     border-color: #334155 !important;
   }
 
-  :root.theme-dark body .fixed input,
+  :root.theme-dark body .fixed:not(.drive-header) input,
   :root.theme-dark body .fixed select,
   :root.theme-dark body .fixed textarea {
     color: #f8fafc !important;
@@ -873,7 +873,7 @@
     background-color: #0f172a !important;
   }
 
-  :root.theme-dark body .fixed input::placeholder,
+  :root.theme-dark body .fixed:not(.drive-header) input::placeholder,
   :root.theme-dark body .fixed textarea::placeholder {
     color: #64748b !important;
   }

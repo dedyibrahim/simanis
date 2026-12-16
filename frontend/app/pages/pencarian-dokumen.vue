@@ -1301,7 +1301,8 @@ watch(
             v-model="searchQuery"
             type="search"
             class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[15px] text-slate-800 shadow-none outline-none ring-0 placeholder:text-slate-500 focus:border-0 focus:outline-none focus:ring-0"
-            placeholder="Cari dalam dokumen SIMANIS"
+            aria-label="Cari dokumen, nama klien, atau nomor akta"
+            placeholder="Cari dokumen, nama klien, atau nomor akta..."
           />
           <button v-if="searchQuery" type="button" class="grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-200" title="Hapus pencarian" @click="clearSearchQuery">
             <XMarkIcon class="h-4 w-4" />
@@ -2121,10 +2122,8 @@ watch(
   --drive-muted: #f8fafc;
   --drive-border: #dbe4ef;
   background:
-    linear-gradient(rgb(var(--simanis-accent-rgb) / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--simanis-accent-rgb) / 0.035) 1px, transparent 1px),
-    #f8fafc;
-  background-size: 32px 32px;
+    radial-gradient(ellipse at 90% 0%, rgb(var(--simanis-accent-rgb) / 0.09), transparent 45rem),
+    linear-gradient(150deg, #f8fafc, #eef3f8);
   color: #1e293b;
 }
 
@@ -2149,7 +2148,7 @@ watch(
   background: #f1f5f9;
 }
 
-.drive-global-search input {
+.document-search-page.drive-workspace .drive-header .drive-global-search input {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -2190,8 +2189,9 @@ watch(
 .drive-filter-chip {
   white-space: nowrap;
   border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
-  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   color: #475569;
   background: var(--drive-surface);
   font-size: 0.875rem;
@@ -2236,10 +2236,8 @@ watch(
   --drive-muted: #17233d;
   --drive-border: #334155;
   background:
-    linear-gradient(rgb(var(--simanis-accent-rgb) / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--simanis-accent-rgb) / 0.07) 1px, transparent 1px),
-    #020817;
-  background-size: 36px 36px;
+    radial-gradient(ellipse at 90% 0%, rgb(var(--simanis-accent-rgb) / 0.12), transparent 48rem),
+    linear-gradient(150deg, #0c1424, #080f1c);
 }
 
 .document-search-dark .drive-global-search,
@@ -2368,4 +2366,38 @@ watch(
 .document-dialog-light > div:nth-child(2) {
   background: color-mix(in srgb, #ffffff 90%, var(--simanis-accent-50) 10%);
 }
+
+/* Keep the search input visually part of its container, including fixed-header dark mode. */
+.document-search-page.drive-workspace .drive-header .drive-global-search input,
+.document-search-page.drive-workspace .drive-header .drive-global-search input:focus {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none !important;
+  color: inherit !important;
+  min-height: 32px;
+}
+.drive-global-search {
+  min-height: 46px;
+  border-radius: 16px;
+  border-color: var(--drive-border);
+  color: #334155;
+  box-shadow: 0 3px 14px rgb(15 23 42 / 0.04);
+}
+.document-search-dark .drive-global-search {
+  color: #e2e8f0;
+  background: #1b2a41;
+  border-color: #34455e;
+}
+.drive-global-search:focus-within {
+  border-color: var(--simanis-accent-500);
+  box-shadow: 0 0 0 3px rgb(var(--simanis-accent-rgb) / 0.16);
+}
+.drive-nav-item { border-radius: 12px; transition: background 160ms ease; }
+.drive-nav-active { box-shadow: inset 3px 0 0 var(--simanis-accent-500); }
+.drive-new-button { border: 1px solid var(--drive-border); border-radius: 14px; box-shadow: none; }
+.drive-workspace main article { border-radius: 16px; box-shadow: 0 6px 22px rgb(15 23 42 / 0.05); }
+.drive-workspace main article:hover { border-color: rgb(var(--simanis-accent-rgb) / 0.5); }
+
 </style>
