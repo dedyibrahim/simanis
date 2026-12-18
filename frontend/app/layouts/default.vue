@@ -2521,14 +2521,7 @@ onBeforeUnmount(() => {
   opacity: 0.62;
 }
 
-.windows-moving-grid {
-  background-image:
-    linear-gradient(rgb(var(--simanis-accent-rgb) / 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--simanis-accent-rgb) / 0.1) 1px, transparent 1px);
-  background-size: 48px 48px;
-  animation: windows-grid-drift 24s linear infinite;
-  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
-}
+.windows-moving-grid { display: none; }
 
 .windows-floating-shape {
   width: 34px;

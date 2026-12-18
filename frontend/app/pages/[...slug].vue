@@ -1806,6 +1806,20 @@ const isSuratBookPath = (path: string) => suratBookPaths.includes(path)
 const tandaTerimaPaths = ['/tanda_terima', '/tanda_terima_masuk']
 const isTandaTerimaPath = (path: string) => tandaTerimaPaths.includes(path)
 
+const reportoriumMenu = reactive<{ key: string; top: number; left: number }>({ key: '', top: 0, left: 0 })
+const closeReportoriumMenu = () => { reportoriumMenu.key = '' }
+const toggleReportoriumMenu = (event: MouseEvent, row: RowRecord, index: number) => {
+  const key = String(reportoriumRowKey(row, index))
+  if (reportoriumMenu.key === key) { closeReportoriumMenu(); return }
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  reportoriumMenu.left = Math.max(8, Math.min(rect.right - 208, window.innerWidth - 216))
+  reportoriumMenu.top = rect.bottom + 275 > window.innerHeight ? Math.max(8, rect.top - 275) : rect.bottom + 6
+  reportoriumMenu.key = key
+}
+const onReportoriumMenuKeydown = (event: KeyboardEvent) => { if (event.key === 'Escape') closeReportoriumMenu() }
+onMounted(() => { document.addEventListener('keydown', onReportoriumMenuKeydown); window.addEventListener('scroll', closeReportoriumMenu, true); window.addEventListener('resize', closeReportoriumMenu) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', onReportoriumMenuKeydown); window.removeEventListener('scroll', closeReportoriumMenu, true); window.removeEventListener('resize', closeReportoriumMenu) })
+
 const isSuratBookModule = computed(() =>
   isSuratBookPath(moduleEntry.value?.path || ''),
 )
@@ -4517,7 +4531,29 @@ watch(
                     </span>
                   </td>
                   <td :class="reportoriumActionCellClass">
-                    <div class="flex flex-wrap gap-2">
+                    <div v-if="isStickyActionReportoriumModule" class="flex flex-wrap items-center gap-2">
+                      <button type="button" class="reportorium-menu-trigger" :aria-label="`Aksi baris ${index + 1}`" aria-haspopup="menu" :aria-expanded="reportoriumMenu.key === String(reportoriumRowKey(row, index))" @click="toggleReportoriumMenu($event, row, index)">
+                        Aksi <span aria-hidden="true">&#8942;</span>
+                      </button>
+                      <span v-if="isSuratBookPath(moduleEntry.path) && !row.file" class="reportorium-file-status">Belum ada surat</span>
+                      <Teleport to="body">
+                        <div v-if="reportoriumMenu.key === String(reportoriumRowKey(row, index))" class="fixed inset-0 z-[100]" @click.self="closeReportoriumMenu">
+                          <div role="menu" :aria-label="`Aksi baris ${index + 1}`" class="reportorium-menu fixed" :style="{ top: `${reportoriumMenu.top}px`, left: `${reportoriumMenu.left}px` }">
+                            <p class="reportorium-menu-title">Pilihan tindakan</p>
+                            <button v-if="hasAction('edit') && canEditRow(row)" role="menuitem" type="button" class="reportorium-menu-item" :disabled="isArsipUser" @click="closeReportoriumMenu(); onReportoriumAction('edit', row, index)">Edit</button>
+                            <template v-if="isSuratBookPath(moduleEntry.path)">
+                              <button v-if="canUploadRow(row)" role="menuitem" type="button" class="reportorium-menu-item" :disabled="isArsipUser" @click="closeReportoriumMenu(); openUploadDialog(row)">{{ row.file ? 'Upload ulang surat' : 'Upload surat' }}</button>
+                              <button v-if="getFilePreviewUrl(row)" role="menuitem" type="button" class="reportorium-menu-item" @click="closeReportoriumMenu(); openReport(getFilePreviewUrl(row), `Preview ${formatCell(row.file)}`)">Lihat surat</button>
+                              <button v-if="row.file" role="menuitem" type="button" class="reportorium-menu-item" :disabled="downloadRequestLoading" @click="closeReportoriumMenu(); requestReportoriumDownload(row)">{{ downloadRequestLoading ? 'Memproses...' : 'Download surat' }}</button>
+                            </template>
+                            <button v-if="hasAction('upload') && canUploadRow(row)" role="menuitem" type="button" class="reportorium-menu-item" :disabled="isArsipUser" @click="closeReportoriumMenu(); onReportoriumAction('upload', row, index)">Upload</button>
+                            <button v-if="hasAction('print')" role="menuitem" type="button" class="reportorium-menu-item" @click="closeReportoriumMenu(); onReportoriumAction('print', row, index)">Cetak</button>
+                            <button v-if="hasAction('delete') && canDeleteRow(row)" role="menuitem" type="button" class="reportorium-menu-item reportorium-menu-delete" @click="closeReportoriumMenu(); onReportoriumAction('delete', row, index)">Hapus</button>
+                          </div>
+                        </div>
+                      </Teleport>
+                    </div>
+                    <div v-else class="flex flex-wrap gap-2">
                       <button
                         v-if="hasAction('edit') && canEditRow(row)"
                         type="button"
@@ -5498,6 +5534,15 @@ watch(
 </template>
 
 <style scoped>
+.reportorium-menu-trigger { display:inline-flex; align-items:center; gap:.6rem; height:2.25rem; padding:0 .85rem; border:1px solid #94a3b8; border-radius:.7rem; font-size:.75rem; font-weight:700; }
+.reportorium-file-status { color:#b45309; font-size:.7rem; font-weight:600; }
+.reportorium-menu { width:13rem; border:1px solid #cbd5e1; border-radius:1rem; background:#fff; color:#334155; padding:.375rem; box-shadow:0 15px 35px #0f172a33; }
+.reportorium-menu-title { padding:.5rem .75rem; color:#64748b; font-size:.7rem; font-weight:700; }
+.reportorium-menu-item { display:block; width:100%; border-radius:.65rem; padding:.6rem .75rem; text-align:left; font-size:.875rem; font-weight:600; }
+.reportorium-menu-item:hover { background:#eff6ff; color:#1d4ed8; }
+.reportorium-menu-item:disabled { opacity:.5; cursor:not-allowed; }
+.reportorium-menu-delete { color:#dc2626; border-top:1px solid #e2e8f0; }
+.reportorium-menu-delete:hover { background:#fef2f2; color:#b91c1c; }
 .reportorium-toolbar { column-gap: .75rem; row-gap: .75rem; }
 .reportorium-toolbar .reportorium-period { width: 11rem; }
 .reportorium-toolbar .reportorium-period input { width: 100%; }

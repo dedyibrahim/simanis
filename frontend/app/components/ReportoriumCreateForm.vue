@@ -1033,9 +1033,10 @@ onMounted(async () => {
           class="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800"
           @click="openDialog"
         >
-          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M9.25 2a.75.75 0 0 0-.75.75v.5h-2A2.5 2.5 0 0 0 4 5.75v8.5A2.5 2.5 0 0 0 6.5 16.75h7a2.5 2.5 0 0 0 2.5-2.5v-8.5a2.5 2.5 0 0 0-2.5-2.5h-2v-.5a.75.75 0 0 0-1.5 0v.5h-1v-.5A.75.75 0 0 0 9.25 2Z" />
-            <path d="M10 7a.75.75 0 0 1 .75.75V9h1.25a.75.75 0 0 1 0 1.5H10.75v1.25a.75.75 0 0 1-1.5 0V10.5H8a.75.75 0 0 1 0-1.5h1.25V7.75A.75.75 0 0 1 10 7Z" />
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <template v-if="props.path === '/buku_surat_notaris' || props.path === '/buku_surat_ppat'"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></template>
+            <template v-else-if="props.path === '/tanda_terima' || props.path === '/tanda_terima_masuk'"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></template>
+            <template v-else><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v5h4M9 12h6M9 16h6" /></template>
           </svg>
           {{ openFormLabel }}
         </button>
