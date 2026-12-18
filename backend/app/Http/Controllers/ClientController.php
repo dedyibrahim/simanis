@@ -580,10 +580,11 @@ class ClientController extends ApiController
         }
 
         $alamat = $this->buildKtpAddress($fields);
+        $ktpData = $this->ktpDataFromOcr($fields);
         $userId = $this->resolveChatbotUserId();
         $file = $request->file('ktp_image');
 
-        $result = DB::transaction(function () use ($nik, $nama, $alamat, $userId, $file) {
+        $result = DB::transaction(function () use ($nik, $nama, $alamat, $ktpData, $userId, $file) {
             $client = DataClient::query()->where('no_identitas', $nik)->lockForUpdate()->first();
             $created = false;
 
@@ -595,6 +596,7 @@ class ClientController extends ApiController
                     'no_identitas' => $nik,
                     'jenis_client' => 'Perorangan',
                     'alamat_client' => $alamat,
+                    'ktp_data' => $ktpData,
                     'pembuat_client' => $userId,
                     'email' => null,
                     'nama_folder' => 'Dok'.$idClient,
@@ -614,6 +616,18 @@ class ClientController extends ApiController
                 }
                 if (!$client->nama_folder) {
                     $updates['nama_folder'] = 'Dok'.$client->id_client;
+                }
+                if (Str::lower(trim((string) $client->jenis_client)) === 'perorangan') {
+                    $existingKtp = is_array($client->ktp_data) ? $client->ktp_data : [];
+                    $mergedKtp = $existingKtp;
+                    foreach ($ktpData as $key => $value) {
+                        if (trim((string) ($existingKtp[$key] ?? '')) === '' && $value !== '') {
+                            $mergedKtp[$key] = $value;
+                        }
+                    }
+                    if ($mergedKtp !== $existingKtp) {
+                        $updates['ktp_data'] = $mergedKtp;
+                    }
                 }
                 if ($updates) {
                     $client->fill($updates);
@@ -751,6 +765,28 @@ class ClientController extends ApiController
     private function fieldValue(array $fields, string $key): string
     {
         return trim((string) ($fields[$key]['value'] ?? ''));
+    }
+
+    private function ktpDataFromOcr(array $fields): array
+    {
+        $aliases = [
+            'kabupaten_kota' => ['kabupaten_kota', 'kabupaten', 'kota'],
+            'tempat_tgl_lahir' => ['tempat_tgl_lahir', 'tempat_tanggal_lahir'],
+            'gol_darah' => ['gol_darah', 'golongan_darah'],
+        ];
+        $data = [];
+        foreach (self::KTP_FIELDS as $field) {
+            $data[$field] = '';
+            foreach ($aliases[$field] ?? [$field] as $key) {
+                $value = $this->fieldValue($fields, $key);
+                if ($value !== '' && $value !== '-') {
+                    $data[$field] = $value;
+                    break;
+                }
+            }
+        }
+
+        return $data;
     }
 
     private function buildKtpAddress(array $fields): string

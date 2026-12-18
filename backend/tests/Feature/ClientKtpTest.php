@@ -236,6 +236,31 @@ class ClientKtpTest extends TestCase
         $this->assertSame('Pegawai Swasta', json_decode(DB::table('data_clients')->value('ktp_data'), true)['pekerjaan']);
     }
 
+    public function test_whatsapp_ocr_maps_all_ktp_fields_and_aliases(): void
+    {
+        $method = new \ReflectionMethod(ClientController::class, 'ktpDataFromOcr');
+        $method->setAccessible(true);
+        $mapped = $method->invoke(new ClientController(), [
+            'provinsi' => ['value' => 'JAWA BARAT'],
+            'kabupaten_kota' => ['value' => 'BEKASI'],
+            'tempat_tanggal_lahir' => ['value' => 'BEKASI, 23-04-1998'],
+            'jenis_kelamin' => ['value' => 'PEREMPUAN'],
+            'golongan_darah' => ['value' => '-'],
+            'alamat' => ['value' => 'JL DELIMA'],
+            'rt_rw' => ['value' => '003/013'],
+            'kel_desa' => ['value' => 'DUAENJAYA'],
+            'agama' => ['value' => 'ISLAM'],
+            'status_perkawinan' => ['value' => 'KAWIN'],
+        ]);
+        $this->assertSame('BEKASI, 23-04-1998', $mapped['tempat_tgl_lahir']);
+        $this->assertSame('PEREMPUAN', $mapped['jenis_kelamin']);
+        $this->assertSame('003/013', $mapped['rt_rw']);
+        $this->assertSame('DUAENJAYA', $mapped['kel_desa']);
+        $this->assertSame('ISLAM', $mapped['agama']);
+        $this->assertSame('', $mapped['gol_darah']);
+        $this->assertSame('', $mapped['kecamatan']);
+    }
+
     public function test_one_form_rejects_non_image_ktp_upload(): void
     {
         $request = Request::create('/api/auth/SimpanClientBaru', 'POST', $this->personalPayload(), [], [
