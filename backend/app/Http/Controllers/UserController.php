@@ -74,7 +74,7 @@ class UserController extends Controller
         }
 
         if ($request->exists('birth_date')) {
-            abort_unless($this->isAdminOrSuper($authUser), 403, 'Hanya Admin/Super Admin yang dapat mengisi atau mengubah tanggal lahir karyawan.');
+            abort_unless($this->isSuperAdmin($authUser), 403, 'Hanya Super Admin yang dapat mengisi atau mengubah tanggal lahir karyawan.');
             $request->validate(['birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()]]);
         }
 
@@ -185,7 +185,7 @@ class UserController extends Controller
 
     public function UpdateBirthDate(Request $request)
     {
-        abort_unless($this->isAdminOrSuper($request->user()), 403, 'Hanya Admin/Super Admin yang dapat mengubah tanggal lahir karyawan.');
+        abort_unless($this->isSuperAdmin($request->user()), 403, 'Hanya Super Admin yang dapat mengubah tanggal lahir karyawan.');
         $data = $request->validate(['id_user' => ['required', 'string', 'exists:users,id_user'], 'birth_date' => ['present', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()]]);
         $target = User::where('id_user', $data['id_user'])->firstOrFail();
         $target->update(['birth_date' => $data['birth_date']]);

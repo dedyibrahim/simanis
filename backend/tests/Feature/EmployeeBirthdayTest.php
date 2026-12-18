@@ -49,14 +49,15 @@ class EmployeeBirthdayTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2027-02-28 10:00:00', 'Asia/Jakarta')); $this->getJson('/api/public/birthdays')->assertJsonCount(0, 'data.people');
         Carbon::setTestNow(Carbon::parse('2028-02-29 10:00:00', 'Asia/Jakarta')); $this->getJson('/api/public/birthdays')->assertJsonPath('data.people.0.name', 'Karyawan leap');
     }
-    public function test_only_admins_can_save_dates_for_any_employee_level_and_remove_dates(): void
+    public function test_only_super_admin_can_save_dates_for_any_employee_level_and_remove_dates(): void
     {
         $admin = $this->employee('admin', 'Admin'); $owner = $this->employee('owner'); $notary = $this->employee('notary', 'Notaris', null);
         $this->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'notary', 'birth_date' => '1980-05-20'])->assertUnauthorized();
         $this->actingAs($owner)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'owner', 'birth_date' => null])->assertForbidden();
         $this->actingAs($owner)->postJson('/api/auth/user/SaveAccount', ['birth_date' => '1980-01-01'])->assertForbidden();
         $this->assertSame('1990-12-09', $owner->fresh()->birth_date);
-        foreach (['Admin', 'Super Admin'] as $role) { $admin->level_user = $role; $admin->save(); $this->actingAs($admin)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'notary', 'birth_date' => '1980-05-20'])->assertOk(); }
+        $this->actingAs($admin)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'notary', 'birth_date' => '1980-05-20'])->assertForbidden();
+        $admin->level_user = 'Super Admin'; $admin->save(); $this->actingAs($admin)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'notary', 'birth_date' => '1980-05-20'])->assertOk();
         $this->assertSame('Notaris', $notary->fresh()->level_user);
         $this->actingAs($admin)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'notary', 'birth_date' => null])->assertOk(); $this->assertNull($notary->fresh()->birth_date);
         $this->actingAs($admin)->postJson('/api/auth/user/UpdateBirthDate', ['id_user' => 'owner', 'birth_date' => '2026-12-10'])->assertStatus(422);
@@ -66,8 +67,10 @@ class EmployeeBirthdayTest extends TestCase
     {
         $admin = $this->employee('admin', 'Admin'); $owner = $this->employee('owner');
         $payload = ['id_user' => 'owner', 'nama_lengkap' => $owner->nama_lengkap, 'email' => $owner->email, 'phone' => $owner->phone, 'level_user' => 'Asisten', 'birth_date' => '1985-04-03'];
+        $this->actingAs($admin)->postJson('/api/auth/user/SaveAccount', $payload)->assertForbidden(); $this->assertSame('1990-12-09', $owner->fresh()->birth_date);
+        $admin->level_user = 'Super Admin'; $admin->save();
         $this->actingAs($admin)->postJson('/api/auth/user/SaveAccount', $payload)->assertOk(); $this->assertSame('1985-04-03', $owner->fresh()->birth_date);
-        unset($payload['birth_date']); $this->actingAs($admin)->postJson('/api/auth/user/SaveAccount', $payload)->assertOk(); $this->assertSame('1985-04-03', $owner->fresh()->birth_date);
+        unset($payload['birth_date']); $admin->level_user = 'Admin'; $admin->save(); $this->actingAs($admin)->postJson('/api/auth/user/SaveAccount', $payload)->assertOk(); $this->assertSame('1985-04-03', $owner->fresh()->birth_date);
         $rows = $this->actingAs($admin)->getJson('/api/auth/user/DataUser')->assertOk()->json('data'); $this->assertSame('1985-04-03', collect($rows)->firstWhere('id_user', 'owner')['birth_date']);
         $this->actingAs($owner)->getJson('/api/auth/user/DataUser')->assertJsonMissingPath('data.0.birth_date');
         $this->actingAs($owner)->getJson('/api/auth/user')->assertJsonMissingPath('birth_date');

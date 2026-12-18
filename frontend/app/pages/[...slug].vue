@@ -725,21 +725,39 @@ const downloadDatabaseBackup = async (fileName: string) => {
   }
 }
 
-const employeeApi = useApi()
-const employeeBirthDates = reactive<Record<string, string>>({})
-const savingBirthDate = ref('')
-const saveEmployeeBirthDate = async (row: UserRow) => {
-  const id = userIdValue(row)
-  if (!canManageUserCrud.value || savingBirthDate.value || employeeBirthDates[id] === undefined) return
-  savingBirthDate.value = id; errorMessage.value = ''
-  try {
-    const result = await employeeApi.request<{ data: { birth_date: string | null }; message: string }>('/auth/user/UpdateBirthDate', { method: 'POST', body: { id_user: id, birth_date: employeeBirthDates[id] || null } })
-    row.birth_date = result.data.birth_date; delete employeeBirthDates[id]; responseMessage.value = result.message
-  } catch (cause) { errorMessage.value = (cause as { data?: { message?: string } })?.data?.message || 'Tanggal lahir belum berhasil disimpan.' }
-  finally { savingBirthDate.value = '' }
+const userDisplayName = (row: UserRow) => String(row.nama_lengkap || row.name || '-')
+const accountActionRow = ref<UserRow | null>(null)
+const accountActionPosition = ref({ top: 0, left: 0 })
+const closeAccountActionsOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') accountActionRow.value = null }
+const closeAccountActionsOnScroll = () => { accountActionRow.value = null }
+onMounted(() => {
+  document.addEventListener('keydown', closeAccountActionsOnEscape)
+  window.addEventListener('scroll', closeAccountActionsOnScroll, true)
+  window.addEventListener('resize', closeAccountActionsOnScroll)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', closeAccountActionsOnEscape)
+  window.removeEventListener('scroll', closeAccountActionsOnScroll, true)
+  window.removeEventListener('resize', closeAccountActionsOnScroll)
+})
+const failedUserPhotos = reactive<Record<string, string>>({})
+const userInitials = (row: UserRow) => userDisplayName(row).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '?'
+const userPhotoUrl = (row: UserRow) => {
+  const photo = String(row.foto || '').trim()
+  return photo && failedUserPhotos[userIdValue(row)] !== photo ? business.assets.foto(photo) : ''
+}
+const openAccountActions = (event: MouseEvent, row: UserRow) => {
+  if (accountActionRow.value === row) { accountActionRow.value = null; return }
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const menuHeight = 260
+  accountActionPosition.value = {
+    left: Math.max(8, Math.min(rect.right - 208, window.innerWidth - 216)),
+    top: rect.bottom + menuHeight > window.innerHeight ? Math.max(8, rect.top - menuHeight) : rect.bottom + 6,
+  }
+  accountActionRow.value = row
 }
 
-const userDisplayName = (row: UserRow) => String(row.nama_lengkap || row.name || '-')
+
 const userIdValue = (row: UserRow) => String(row.id_user || row.id || '')
 const isOwnUserRow = (row: UserRow) => userIdValue(row) === currentUserId.value
 const canEditUserRow = (row: UserRow) => canManageUserCrud.value || isOwnUserRow(row)
@@ -896,7 +914,7 @@ const saveUserForm = async () => {
       login_otp_enabled: canManageUserCrud.value ? userForm.login_otp_enabled : undefined,
     }
 
-    if (canManageUserCrud.value) payload.birth_date = userForm.birth_date || null
+    if (isSuperAdmin.value && userFormDialog.mode === 'edit') payload.birth_date = userForm.birth_date || null
     payload.roles = canManageUserCrud.value ? userForm.roles : undefined
     payload.level_user = canManageUserCrud.value ? (roleOptions.find(role => userForm.roles.includes(role)) || userForm.level_user) : currentUserRole.value
 
@@ -3447,8 +3465,8 @@ watch(
     </div>
 
     <SurfaceCard v-if="!isMasterCrudModule" class="p-6 sm:p-7">
-      <div class="flex flex-wrap items-end gap-3">
-        <label v-if="hasDateFilter" class="flex flex-col gap-2">
+      <div class="flex flex-wrap items-end gap-3" :class="{ 'reportorium-toolbar': isReportoriumModule }">
+        <label v-if="hasDateFilter" class="flex flex-col gap-2" :class="{ 'reportorium-period': isReportoriumModule }">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Periode</span>
           <input
             v-model="monthFilter"
@@ -3481,13 +3499,13 @@ watch(
           </div>
         </label>
 
-        <label v-if="hasReportoriumSearch" class="flex min-w-[220px] flex-1 flex-col gap-2">
+        <label v-if="hasReportoriumSearch" class="reportorium-search flex min-w-[220px] flex-1 flex-col gap-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cari Data</span>
           <div class="group relative">
             <input
               v-model="reportoriumSearch"
               type="text"
-              placeholder="Nomor, pengirim, penerima, atau pembuat"
+              placeholder="Cari nomor, nama, atau judul..."
               class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-sm font-medium text-slate-700 transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
             />
             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -3544,6 +3562,11 @@ watch(
         >
           Buat Pesanan
         </button>
+
+        <div v-if="isReportoriumModule && (canOpenReport || canDownloadExcelTemplate || canUploadExcel || canCreateAktaMassal)" class="reportorium-actions-heading">
+          <span>Dokumen &amp; laporan</span>
+          <span class="reportorium-actions-hint">Cetak laporan atau kelola data Excel</span>
+        </div>
 
         <button
           v-if="canOpenReport"
@@ -3864,53 +3887,51 @@ watch(
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Email</th>
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Role</th>
                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Phone</th>
-                    <th v-if="canManageUserCrud" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Tanggal lahir</th>
                     <th v-if="canManageUserCrud" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">OTP Login</th>
-                    <th class="w-[220px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Aksi</th>
+                    <th class="w-28 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                   <tr v-for="(row, index) in paginatedAccountRows" :key="rowKey(row, index)" class="hover:bg-slate-50/70">
                     <td class="px-4 py-3 text-sm text-slate-600">{{ masterStartItem + index }}</td>
-                    <td class="px-4 py-3 text-sm font-semibold text-slate-800">{{ userDisplayName(row) }}</td>
+                    <td class="px-4 py-3 text-sm font-semibold text-slate-800">
+                      <div class="flex min-w-48 items-center gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-xs font-bold text-blue-700 ring-2 ring-white">
+                          <img v-if="userPhotoUrl(row)" :src="userPhotoUrl(row)" :alt="`Foto ${userDisplayName(row)}`" class="h-full w-full object-cover" @error="failedUserPhotos[userIdValue(row)] = String(row.foto || '')">
+                          <span v-else aria-hidden="true">{{ userInitials(row) }}</span>
+                        </span>
+                        <span>{{ userDisplayName(row) }}</span>
+                      </div>
+                    </td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.email) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(Array.isArray(row.roles) ? row.roles.join(' + ') : row.level_user) }}</td>
                     <td class="px-4 py-3 text-sm text-slate-700">{{ formatCell(row.phone) }}</td>
-                    <td v-if="canManageUserCrud" class="min-w-44 px-4 py-3 text-sm"><input type="date" :aria-label="`Tanggal lahir ${userDisplayName(row)}`" :value="employeeBirthDates[userIdValue(row)] ?? row.birth_date ?? ''" :max="archiveToday()" :disabled="Boolean(savingBirthDate)" class="h-9 w-40 rounded-lg border border-slate-300 px-2 text-xs" @input="employeeBirthDates[userIdValue(row)] = ($event.target as HTMLInputElement).value"><button v-if="employeeBirthDates[userIdValue(row)] !== undefined" type="button" :disabled="Boolean(savingBirthDate)" class="mt-2 block rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" @click="saveEmployeeBirthDate(row)">{{ savingBirthDate === userIdValue(row) ? 'Menyimpan...' : 'Simpan tanggal' }}</button></td>
                     <td v-if="canManageUserCrud" class="px-4 py-3 text-sm">
                       <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="row.login_otp_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
                         {{ row.login_otp_enabled ? 'Aktif' : 'Nonaktif' }}
                       </span>
                     </td>
                     <td class="px-4 py-3 text-sm">
-                      <div class="flex flex-wrap gap-2">
-                        <button type="button" :class="masterActionButtonClass('detail')" @click="openMasterDetailDialog(row, `Detail User ${userDisplayName(row)}`)">
-                          Detail
-                        </button>
-                        <button v-if="canEditUserRow(row)" type="button" :class="masterActionButtonClass('edit')" @click="openEditUserDialog(row)">
-                          Edit
-                        </button>
-                        <button v-if="isSuperAdmin" type="button" :class="masterActionButtonClass('password')" @click="openUserPasswordDialog(row)">
-                          Ganti Password
-                        </button>
-                        <button
-                          v-if="canUploadPhotoRow(row)"
-                          type="button"
-                          :class="masterActionButtonClass('password')"
-                          :disabled="isUploadingPhotoForRow(row)"
-                          @click="openUploadUserPhoto(row)"
-                        >
-                          {{ isUploadingPhotoForRow(row) ? 'Uploading...' : 'Upload Foto' }}
-                        </button>
-                        <button v-if="canDeleteUserRow(row)" type="button" :class="masterActionButtonClass('delete')" @click="deleteUserRow(row)">
-                          Hapus
-                        </button>
-                      </div>
+                      <button type="button" class="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500" :aria-label="`Aksi untuk ${userDisplayName(row)}`" aria-haspopup="menu" :aria-expanded="accountActionRow === row" @click="openAccountActions($event, row)">
+                        Aksi <span aria-hidden="true">&#8942;</span>
+                      </button>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
+            <Teleport to="body">
+              <div v-if="accountActionRow" class="fixed inset-0 z-[100]" @click.self="accountActionRow = null" @keydown.esc="accountActionRow = null">
+                <div role="menu" :aria-label="`Aksi untuk ${userDisplayName(accountActionRow)}`" class="fixed w-52 rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-700 shadow-xl" :style="{ top: `${accountActionPosition.top}px`, left: `${accountActionPosition.left}px` }">
+                  <p class="truncate px-3 py-2 text-xs font-semibold text-slate-500">{{ userDisplayName(accountActionRow) }}</p>
+                  <button role="menuitem" type="button" class="account-menu-item" @click="openMasterDetailDialog(accountActionRow, `Detail User ${userDisplayName(accountActionRow)}`); accountActionRow = null">Detail pengguna</button>
+                  <button v-if="canEditUserRow(accountActionRow)" role="menuitem" type="button" class="account-menu-item" @click="openEditUserDialog(accountActionRow); accountActionRow = null">Edit pengguna</button>
+                  <button v-if="isSuperAdmin" role="menuitem" type="button" class="account-menu-item" @click="openUserPasswordDialog(accountActionRow); accountActionRow = null">Ganti password</button>
+                  <button v-if="canUploadPhotoRow(accountActionRow)" role="menuitem" type="button" class="account-menu-item" :disabled="isUploadingPhotoForRow(accountActionRow)" @click="openUploadUserPhoto(accountActionRow); accountActionRow = null">{{ isUploadingPhotoForRow(accountActionRow) ? 'Mengunggah...' : 'Upload foto' }}</button>
+                  <button v-if="canDeleteUserRow(accountActionRow)" role="menuitem" type="button" class="account-menu-item account-menu-delete" @click="deleteUserRow(accountActionRow); accountActionRow = null">Hapus pengguna</button>
+                </div>
+              </div>
+            </Teleport>
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3">
               <p class="text-xs text-slate-600">Menampilkan {{ masterStartItem }} - {{ masterEndItem }} dari {{ filteredAccountRows.length }} data</p>
               <div class="flex items-center gap-2">
@@ -5310,10 +5331,10 @@ watch(
               </span>
               <span class="text-xs text-slate-500">Bisa lebih dari satu role. Role Admin/Super Admin hanya dapat diubah oleh Super Admin.</span>
             </div>
-            <label v-if="canManageUserCrud" class="flex flex-col gap-2">
+            <label v-if="isSuperAdmin && userFormDialog.mode === 'edit'" class="flex flex-col gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal lahir karyawan</span>
               <input v-model="userForm.birth_date" type="date" :max="archiveToday()" class="h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-              <span class="text-xs text-slate-500">Opsional. Ucapan dan foto profil tampil di login pada hari ulang tahun, tanpa usia/tahun lahir. Hanya Admin/Super Admin yang dapat mengubah tanggal ini.</span>
+              <span class="text-xs text-slate-500">Opsional. Ucapan dan foto profil tampil di login pada hari ulang tahun, tanpa usia/tahun lahir. Hanya Super Admin yang dapat mengubah tanggal ini.</span>
             </label>
             <label class="flex flex-col gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</span>
@@ -5475,3 +5496,19 @@ watch(
 
   </div>
 </template>
+
+<style scoped>
+.reportorium-toolbar { column-gap: .75rem; row-gap: .75rem; }
+.reportorium-toolbar .reportorium-period { width: 11rem; }
+.reportorium-toolbar .reportorium-period input { width: 100%; }
+.reportorium-toolbar .reportorium-search { min-width: min(100%, 18rem); }
+.reportorium-actions-heading { display: flex; flex-basis: 100%; align-items: baseline; gap: .75rem; border-top: 1px solid #334155; padding-top: 1rem; margin-top: .4rem; color: #94a3b8; font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.reportorium-actions-hint { font-size: .7rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
+@media (max-width: 640px) { .reportorium-toolbar .reportorium-period, .reportorium-toolbar .reportorium-search { width: 100%; min-width: 100%; } .reportorium-toolbar > button { flex: 1 1 auto; } .reportorium-actions-heading { flex-wrap: wrap; gap: .25rem .75rem; } }
+.account-menu-item { display: block; width: 100%; border-radius: .65rem; padding: .65rem .75rem; text-align: left; font-size: .875rem; font-weight: 600; }
+.account-menu-item:hover { background: #eff6ff; color: #1d4ed8; }
+.account-menu-item:focus-visible { outline: 2px solid #2563eb; }
+.account-menu-item:disabled { opacity: .5; cursor: not-allowed; }
+.account-menu-delete { color: #dc2626; border-top: 1px solid #e2e8f0; }
+.account-menu-delete:hover { background: #fef2f2; color: #b91c1c; }
+</style>
